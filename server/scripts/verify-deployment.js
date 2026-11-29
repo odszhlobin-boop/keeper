@@ -13,6 +13,9 @@ const BASE = process.env.KEEPER_URL || 'http://127.0.0.1:8444';
 const API = BASE + '/api/v1';
 const PASSWORD = process.env.KEEPER_ADMIN_PASSWORD || 'adminODS';
 
+// имя с кириллицей, пробелами, «№» и скобками — проверка кодировки на всём пути
+const CYRILLIC_NAME = 'Инструкция по охране труда (проверка) №7.pdf';
+
 const results = [];
 function check(name, ok, detail) {
   results.push({ name, ok, detail: detail || '' });
@@ -54,7 +57,7 @@ async function json(response) {
   form.append('validUntil', new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10));
   if (pdfPath) {
     const buffer = fs.readFileSync(pdfPath);
-    form.append('file', new Blob([buffer], { type: 'application/pdf' }), path.basename(pdfPath));
+    form.append('file', new Blob([buffer], { type: 'application/pdf' }), CYRILLIC_NAME);
   }
   const created = await fetch(API + '/documents', { method: 'POST', headers: auth, body: form }).then(json);
   check('создание карточки с PDF', Boolean(created.id), created.id ? 'id=' + created.id : JSON.stringify(created).slice(0, 200));
@@ -66,6 +69,17 @@ async function json(response) {
   const card = await fetch(API + '/documents/' + id).then(json);
   check('карточка: файл и состояние', card.files && card.files.length === 1 && card.validityState === 'active',
     'файлов=' + (card.files || []).length + ', состояние=' + card.validityState);
+
+  // 4.1 кириллица в имени файла: база и заголовок скачивания
+  const savedName = card.files && card.files[0] ? card.files[0].originalName : '';
+  check('кириллица в имени файла (база)', savedName === CYRILLIC_NAME, savedName || 'имя пустое');
+  if (card.files && card.files[0]) {
+    const download = await fetch(API + '/files/' + card.files[0].id + '?download=1');
+    const header = download.headers.get('content-disposition') || '';
+    const match = /filename\*=UTF-8''([^;]+)/.exec(header);
+    const fromHeader = match ? decodeURIComponent(match[1]) : '(нет filename*)';
+    check('кириллица в имени файла (скачивание)', fromHeader === CYRILLIC_NAME, fromHeader);
+  }
 
   // 5. продление срока с основанием и сканом
   const renewal = new FormData();

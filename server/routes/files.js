@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const fs = require('fs');
 const express = require('express');
@@ -43,7 +43,7 @@ router.get('/documents/:id/files', async (req, res, next) => {
   }
 });
 
-router.post('/files', ADMIN, filesService.upload.single('file'), async (req, res, next) => {
+router.post('/files', ADMIN, filesService.upload.single('file'), filesService.fixUploadName, async (req, res, next) => {
   const tempPath = req.file ? req.file.path : null;
   try {
     if (!req.file) throw badRequest('Файл не передан', { field: 'file' });

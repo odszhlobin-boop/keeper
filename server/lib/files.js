@@ -69,6 +69,27 @@ const upload = multer({
   limits: { fileSize: config.files.maxSize, files: 1 },
 });
 
+/**
+ * Имя принятого файла. multer (busboy) декодирует заголовок как latin1,
+ * поэтому «Инструкция.pdf» приходит как «Ð˜Ð½ÑÑ‚Ñ€ÑƒÐºÑ†Ð¸Ñ.pdf».
+ * Возвращаем UTF-8 на место; если восстановить нечего — оставляем как было.
+ */
+function decodeFileName(name) {
+  const text = String(name || '');
+  if (!/[^\x00-\x7f]/.test(text)) return text;
+  const restored = Buffer.from(text, 'latin1').toString('utf8');
+  return restored.includes('\uFFFD') ? text : restored;
+}
+
+/** Ставится сразу после upload: исправляет имя до обработчиков маршрута. */
+function fixUploadName(req, _res, next) {
+  if (req.file) req.file.originalname = decodeFileName(req.file.originalname);
+  if (Array.isArray(req.files)) {
+    for (const file of req.files) file.originalname = decodeFileName(file.originalname);
+  }
+  next();
+}
+
 function sha256File(filePath) {
   return new Promise((resolve, reject) => {
     const hash = crypto.createHash('sha256');
@@ -131,6 +152,8 @@ function formatSize(bytes) {
 
 module.exports = {
   upload,
+  fixUploadName,
+  decodeFileName,
   ensureDirs,
   storeUpload,
   absolutePathOf,

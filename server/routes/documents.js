@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -14,7 +14,7 @@ const router = express.Router();
 const ADMIN = adminMode.requireAdmin;
 
 /** Принимает multipart для поля file и JSON для остального. */
-const maybeFile = filesService.upload.single('file');
+const maybeFile = [filesService.upload.single('file'), filesService.fixUploadName];
 
 async function assertSection(sectionId) {
   const section = await db.queryOne('SELECT ID FROM SECTIONS WHERE ID = ?', [sectionId]);
