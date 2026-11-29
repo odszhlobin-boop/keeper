@@ -293,17 +293,53 @@ a:hover { text-decoration: underline; }
 .tree-node--active .tree-node__code { color: var(--ink); }
 .tree-node__count { font-size: 12px; color: var(--muted); }
 
-/* длинное название раздела прокручивается при наведении */
-.tree-node__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.tree-node__name--scroll {
-  animation: tree-name-scroll 5s ease-in-out .15s infinite alternate;
+/* длинное название раздела: при наведении — бегущая строка вправо */
+.tree-node__name {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  height: 100%;
+  display: flex;
+  align-items: center;
 }
-@keyframes tree-name-scroll {
-  from { text-indent: 0; }
-  to { text-indent: var(--name-shift, 0); }
+.tree-node__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: opacity var(--durationFast) var(--curveEasyEase);
+}
+.tree-node__marquee {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--durationFast) var(--curveEasyEase);
+}
+.tree-node__marquee-inner {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  width: max-content;
+  transform: translateX(-50%);
+  animation: tree-marquee 7s linear infinite;
+  animation-play-state: paused;
+}
+.tree-node__marquee-inner span { display: block; padding-right: 22px; white-space: nowrap; }
+/* бегущая строка — только когда название не влезает и только при наведении */
+.tree-node__name--overflow:hover .tree-node__label { opacity: 0; }
+.tree-node__name--overflow:hover .tree-node__marquee { opacity: 1; }
+.tree-node__name--overflow:hover .tree-node__marquee-inner { animation-play-state: running; }
+@keyframes tree-marquee {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tree-node__name--scroll { animation: none; }
+  .tree-node__marquee { display: none; }
+  .tree-node__name--overflow:hover .tree-node__label { opacity: 1; }
 }
 .tree-node__dot {
   width: 6px;

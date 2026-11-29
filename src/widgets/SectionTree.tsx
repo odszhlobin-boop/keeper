@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { SectionNode } from '../shared/api';
 import { classNames } from '../shared/lib';
 
@@ -7,6 +7,46 @@ interface SectionTreeProps {
   selectedId: number | null;
   isAdmin: boolean;
   onSelect: (node: SectionNode | null) => void;
+}
+
+/** Сколько раз повторить название в бегущей строке (как в референсе). */
+const MARQUEE_REPEAT = 6;
+
+/**
+ * Название раздела: подпись и слой бегущей строки.
+ * Строка включается только если название не влезает: короткие остаются статичными.
+ * При наведении подпись гаснет, повторённое название едет вправо.
+ */
+function MarqueeName({ text }: { text: string }) {
+  const labelRef = useRef<HTMLSpanElement>(null);
+  const [overflow, setOverflow] = useState(false);
+
+  useEffect(() => {
+    const element = labelRef.current;
+    if (!element) return undefined;
+
+    const measure = () => setOverflow(element.scrollWidth > element.clientWidth + 2);
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text]);
+
+  return (
+    <span className={classNames('tree-node__name', { 'tree-node__name--overflow': overflow })} title={text}>
+      <span className="tree-node__label" ref={labelRef}>{text}</span>
+      {overflow ? (
+        <span className="tree-node__marquee" aria-hidden="true">
+          <span className="tree-node__marquee-inner">
+            {Array.from({ length: MARQUEE_REPEAT }).map((_, index) => (
+              <span key={index}>{text}</span>
+            ))}
+          </span>
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 export function SectionTree({ nodes, selectedId, isAdmin, onSelect }: SectionTreeProps) {
@@ -22,7 +62,7 @@ export function SectionTree({ nodes, selectedId, isAdmin, onSelect }: SectionTre
           onClick={() => onSelect(null)}
         >
           <span className="tree-node__dot" style={{ background: 'var(--muted)' }} />
-          <span>Все документы</span>
+          <MarqueeName text="Все документы" />
           <span className="tree-node__count">{total}</span>
         </button>
         {nodes.map((node) => (
@@ -78,25 +118,7 @@ function TreeNode({ node, level, selectedId, isAdmin, onSelect }: {
           onClick={() => onSelect(node)}
         >
           <span className="tree-node__dot" style={{ background: node.color || 'var(--muted)' }} />
-          <span
-            className="tree-node__name"
-            title={node.name}
-            onMouseEnter={(event) => {
-              // длинное название «прокручивается»: сдвигаем первую строку на разницу ширин
-              const element = event.currentTarget;
-              const shift = element.scrollWidth - element.clientWidth;
-              if (shift <= 2) return;
-              element.style.setProperty('--name-shift', `-${shift}px`);
-              element.classList.add('tree-node__name--scroll');
-            }}
-            onMouseLeave={(event) => {
-              const element = event.currentTarget;
-              element.classList.remove('tree-node__name--scroll');
-              element.style.removeProperty('--name-shift');
-            }}
-          >
-            {node.name}
-          </span>
+          <MarqueeName text={node.name} />
           <span className="tree-node__count">{node.documentsCount || 0}</span>
         </button>
       </div>
