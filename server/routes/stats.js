@@ -2,6 +2,7 @@
 
 const express = require('express');
 const db = require('../lib/db');
+const { toISODate } = require('../lib/documents');
 
 const router = express.Router();
 
@@ -51,9 +52,7 @@ router.get('/stats/summary', async (_req, res, next) => {
         perpetual: Number(validity.perpetual || 0),
         cancelled: Number(validity.cancelled || 0),
       },
-      nearestValidUntil: nearest && nearest.nearest
-        ? (nearest.nearest instanceof Date ? nearest.nearest.toISOString().slice(0, 10) : String(nearest.nearest).slice(0, 10))
-        : null,
+      nearestValidUntil: nearest && nearest.nearest ? toISODate(nearest.nearest) : null,
       files: { count: Number(files.cnt), bytes: Number(files.bytes) },
       sections: Number(sections.cnt),
     });

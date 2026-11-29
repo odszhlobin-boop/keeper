@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 /**
  * Быстрая проверка живого развёртывания: админ-вход, создание карточки с файлом,
@@ -15,6 +15,11 @@ const PASSWORD = process.env.KEEPER_ADMIN_PASSWORD || 'adminODS';
 
 // имя с кириллицей, пробелами, «№» и скобками — проверка кодировки на всём пути
 const CYRILLIC_NAME = 'Инструкция по охране труда (проверка) №7.pdf';
+
+// фиксированные даты: показывают, что значение возвращается день-в-день
+// (сдвиг на часовом поясе ловится именно так)
+const SENT_VALID_UNTIL = '2031-07-15';
+const SENT_RENEWED_UNTIL = '2032-01-20';
 
 const results = [];
 function check(name, ok, detail) {
@@ -69,7 +74,7 @@ async function json(response) {
   form.append('regNumber', 'TEST-' + Date.now());
   form.append('title', 'Проверка развёртывания');
   form.append('sectionId', String(section.id));
-  form.append('validUntil', new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10));
+  form.append('validUntil', SENT_VALID_UNTIL);
   if (pdfPath) {
     const buffer = fs.readFileSync(pdfPath);
     form.append('file', new Blob([buffer], { type: 'application/pdf' }), CYRILLIC_NAME);
@@ -88,6 +93,11 @@ async function json(response) {
   // 4.1 кириллица в имени файла: база и заголовок скачивания
   const savedName = card.files && card.files[0] ? card.files[0].originalName : '';
   check('кириллица в имени файла (база)', savedName === CYRILLIC_NAME, savedName || 'имя пустое');
+
+  // 4.2 дата возвращается день-в-день: сдвиг часового пояса ломает сроки и уведомления
+  check('дата срока без сдвига', card.validUntil === SENT_VALID_UNTIL,
+    'отправлено ' + SENT_VALID_UNTIL + ', получено ' + card.validUntil);
+
   if (card.files && card.files[0]) {
     const download = await fetch(API + '/files/' + card.files[0].id + '?download=1');
     const header = download.headers.get('content-disposition') || '';
@@ -98,13 +108,14 @@ async function json(response) {
 
   // 5. продление срока с основанием и сканом
   const renewal = new FormData();
-  renewal.append('validUntil', new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10));
+  renewal.append('validUntil', SENT_RENEWED_UNTIL);
   renewal.append('note', 'Продлено приказом №1 (проверка)');
   if (pdfPath) {
     renewal.append('file', new Blob([fs.readFileSync(pdfPath)], { type: 'application/pdf' }), 'osnovanie.pdf');
   }
   const extended = await fetch(API + '/documents/' + id + '/validity', { method: 'POST', headers: auth, body: renewal }).then(json);
-  check('продление срока с основанием', Boolean(extended.validUntil), 'срок=' + extended.validUntil);
+  check('продление срока с основанием', extended.validUntil === SENT_RENEWED_UNTIL,
+    'срок=' + extended.validUntil + ' (ожидался ' + SENT_RENEWED_UNTIL + ')');
 
   // 6. поиск по номеру
   const found = await fetch(API + '/documents?q=' + encodeURIComponent(created.regNumber)).then(json);
