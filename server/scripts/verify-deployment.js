@@ -28,6 +28,21 @@ async function json(response) {
 }
 
 (async () => {
+  // 0.1 PWA: манифест, иконки и сервис-воркер должны отдаваться
+  const manifestResponse = await fetch(BASE + '/manifest.webmanifest');
+  const manifest = await manifestResponse.json().catch(() => ({}));
+  const iconSizes = (manifest.icons || []).map((icon) => icon.sizes).join(' ');
+  check(
+    'PWA: манифест и иконки',
+    manifestResponse.ok
+      && Boolean(manifest.name)
+      && /192x192/.test(iconSizes)
+      && /512x512/.test(iconSizes),
+    manifest.name + ' · ' + iconSizes,
+  );
+  const swResponse = await fetch(BASE + '/sw.js');
+  check('PWA: сервис-воркер', swResponse.ok, 'status=' + swResponse.status);
+
   // 0. готовность
   const ready = await fetch(BASE + '/readyz').then(json);
   check('Firebird доступна', ready.status === 'ready', JSON.stringify(ready.checks || {}));

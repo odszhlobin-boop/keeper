@@ -5,6 +5,12 @@ import { useGetSummaryQuery } from '../shared/api';
 import { Button, Field, Modal, PasswordInput } from '../shared/ui';
 import { toast } from '../shared/lib';
 
+/** Событие Chrome «можно установить приложение». В стандарт DOM пока не попало. */
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 /** Иконка в стиле Fluent: контур 16 px, скругления 1.5. */
 function LockIcon() {
   return (
@@ -25,6 +31,23 @@ export function Shell() {
   const location = useLocation();
   const { data: summary } = useGetSummaryQuery();
   const [serverDown, setServerDown] = useState(false);
+  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+
+  // Установка как приложение: браузер сам решает, когда предложить,
+  // мы лишь показываем кнопку, если он это предложил
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallEvent(event as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => setInstallEvent(null);
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   // «Документы» — это и картотека, и карточка документа: подсвечиваем оба
   const documentsActive = location.pathname === '/' || location.pathname.startsWith('/documents');
@@ -118,6 +141,18 @@ export function Shell() {
         </div>
 
         <div className="header-actions">
+          {installEvent ? (
+            <Button
+              size="s"
+              variant="subtle"
+              onClick={async () => {
+                await installEvent.prompt();
+                setInstallEvent(null);
+              }}
+            >
+              Установить
+            </Button>
+          ) : null}
           {active ? <span className="admin-badge">Админ-режим</span> : null}
           {active ? (
             <Button size="s" onClick={() => void drop()} loading={busy}>Выключить</Button>

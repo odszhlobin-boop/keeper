@@ -13,7 +13,14 @@ const SHELL_CACHE = 'keeper-shell-v1';
 const DATA_CACHE = 'keeper-data-v1';
 const BASE = new URL(self.registration.scope).pathname;
 
-const SHELL = [BASE, `${BASE}index.html`];
+const SHELL = [
+  BASE,
+  `${BASE}index.html`,
+  `${BASE}manifest.webmanifest`,
+  `${BASE}icons/icon-192.png`,
+  `${BASE}icons/icon-512.png`,
+  `${BASE}icons/apple-touch-icon.png`,
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

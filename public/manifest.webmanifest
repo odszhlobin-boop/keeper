@@ -1,0 +1,29 @@
+{
+  "name": "KEEPER — оперативная документация",
+  "short_name": "KEEPER",
+  "description": "Картотека технической документации со сроками действия: поиск, просмотр PDF, контроль сроков.",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "browser"],
+  "orientation": "any",
+  "background_color": "#fdfcfb",
+  "theme_color": "#fdfcfb",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Сроки действия",
+      "short_name": "Сроки",
+      "description": "Что просрочено и что истекает",
+      "url": "validity",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
