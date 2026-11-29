@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import {
   useCreateDocumentMutation, useCreateTagMutation, useGetBundleQuery,
   useUpdateDocumentMutation,
@@ -31,7 +31,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
   const [title, setTitle] = useState('');
   const [annotation, setAnnotation] = useState('');
   const [sectionId, setSectionId] = useState('');
-  const [docDate, setDocDate] = useState('');
   const [effectiveDate, setEffectiveDate] = useState('');
   const [validUntil, setValidUntil] = useState('');
   const [keywords, setKeywords] = useState('');
@@ -49,7 +48,7 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
     setTitle(initial?.title || '');
     setAnnotation(initial?.annotation || '');
     setSectionId(initial?.section?.id ? String(initial.section.id) : '');
-    setDocDate(initial?.docDate || '');
+    
     setEffectiveDate(initial?.effectiveDate || '');
     setValidUntil(initial?.validUntil || '');
     setKeywords(initial?.keywords || '');
@@ -78,8 +77,7 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
             title: title.trim(),
             annotation: annotation || null,
             sectionId: Number(sectionId),
-            docDate: docDate || null,
-            effectiveDate: effectiveDate || null,
+                  effectiveDate: effectiveDate || null,
             validUntil: validUntil || null,
             keywords: keywords || null,
             notes: notes || null,
@@ -94,7 +92,7 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
         form.append('title', title.trim());
         if (annotation) form.append('annotation', annotation);
         form.append('sectionId', String(Number(sectionId)));
-        if (docDate) form.append('docDate', docDate);
+    
         if (effectiveDate) form.append('effectiveDate', effectiveDate);
         if (validUntil) form.append('validUntil', validUntil);
         if (keywords) form.append('keywords', keywords);
@@ -158,9 +156,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
             <Input id="doc-title" value={title} onChange={(event) => setTitle(event.target.value)} />
           </Field>
         </div>
-        <Field label="Дата документа" htmlFor="doc-date">
-          <Input id="doc-date" type="date" value={docDate} onChange={(event) => setDocDate(event.target.value)} />
-        </Field>
         <Field label="Введён в действие" htmlFor="doc-effective">
           <Input id="doc-effective" type="date" value={effectiveDate} onChange={(event) => setEffectiveDate(event.target.value)} />
         </Field>

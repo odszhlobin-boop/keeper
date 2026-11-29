@@ -277,6 +277,19 @@ a:hover { text-decoration: underline; }
 .tree-node--active .tree-node__count,
 .tree-node--active .tree-node__code { color: var(--ink); }
 .tree-node__count { font-size: 12px; color: var(--muted); }
+
+/* длинное название раздела прокручивается при наведении */
+.tree-node__name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tree-node__name--scroll {
+  animation: tree-name-scroll 5s ease-in-out .15s infinite alternate;
+}
+@keyframes tree-name-scroll {
+  from { text-indent: 0; }
+  to { text-indent: var(--name-shift, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree-node__name--scroll { animation: none; }
+}
 .tree-node__dot {
   width: 6px;
   height: 6px;
@@ -287,6 +300,30 @@ a:hover { text-decoration: underline; }
 
 /* ---------------------------------------------------------------- страница */
 .content { padding: 24px 28px 48px; }
+
+/* возврат к картотеке — акцентная пилюля */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 16px 0 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background var(--durationFast) var(--curveEasyEase),
+    border-color var(--durationFast) var(--curveEasyEase);
+}
+.back-link:hover {
+  background: #e3edff;
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.back-link:focus-visible { outline: var(--focus); outline-offset: 2px; }
+
 .page-head { margin-bottom: 20px; gap: 20px; }
 .page-title { font-size: var(--fontSizeHero800); line-height: 1.2; margin: 0; }
 .page-sub { font-size: 14px; line-height: 1.5; color: var(--muted); margin-top: 6px; }
@@ -459,16 +496,17 @@ a:hover { text-decoration: underline; }
 }
 .table-wrap table { border-collapse: separate; border-spacing: 0; }
 .table-wrap thead th {
-  height: 42px;
+  height: 40px;
   padding: 0 14px;
   background: var(--grey-98);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   white-space: nowrap;
+  text-align: left;
 }
 .table-wrap tbody td {
   padding: 12px 14px;
@@ -497,10 +535,10 @@ a:hover { text-decoration: underline; }
 .card__title { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; }
 
 .meta-grid dt {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--muted);
 }
 .meta-grid dd { font-size: 14px; color: var(--ink); margin-top: 4px; }

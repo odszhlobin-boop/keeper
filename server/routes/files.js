@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const fs = require('fs');
 const express = require('express');
@@ -111,12 +111,21 @@ router.get('/files/:id', async (req, res, next) => {
     const stats = fs.statSync(absolute);
     const encoded = encodeURIComponent(row.original_name);
     const disposition = String(req.query.download || '') === '1' ? 'attachment' : 'inline';
+    const etag = row.sha256 ? `"${row.sha256}"` : null;
+
+    // условный запрос: содержимое по адресу неизменно, достаточно сверить ETag
+    if (etag && req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
 
     res.setHeader('Content-Type', row.mime || 'application/octet-stream');
     res.setHeader('Content-Length', String(stats.size));
     res.setHeader('Content-Disposition', `${disposition}; filename*=UTF-8''${encoded}`);
-    res.setHeader('Cache-Control', 'private, max-age=0, must-revalidate');
-    if (row.sha256) res.setHeader('ETag', `"${row.sha256}"`);
+    // файл неизменяем: у него свой ID, содержимое по этому адресу не меняется —
+    // браузер может держать копию и не перекачивать при повторном открытии
+    res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+    if (etag) res.setHeader('ETag', etag);
 
     fs.createReadStream(absolute).pipe(res);
   } catch (error) {

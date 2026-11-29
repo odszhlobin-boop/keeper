@@ -61,8 +61,8 @@ export function DocumentPage() {
   return (
     <>
       <section className="content">
-        <div style={{ marginBottom: 10 }}>
-          <Link to="/" className="muted" style={{ fontSize: 12.5 }}>← Картотека</Link>
+        <div style={{ marginBottom: 12 }}>
+          <Link to="/" className="back-link">← Картотека</Link>
         </div>
 
         <div className="card card--head">
@@ -97,61 +97,7 @@ export function DocumentPage() {
             </div>
           </div>
 
-          <dl className="meta-grid">
-            <div>
-              <dt>Срок действия</dt>
-              <dd>
-                <span className="mono" style={{ fontSize: 15, fontWeight: 600 }}>
-                  {document.validUntil ? formatDate(document.validUntil) : 'бессрочно'}
-                </span>
-                <div style={{ marginTop: 2 }}><ValidityDays state={document.validityState} days={document.validityDays} /></div>
-              </dd>
-            </div>
-            <div>
-              <dt>Введён в действие</dt>
-              <dd className="mono">{formatDate(document.effectiveDate)}</dd>
-            </div>
-            <div>
-              <dt>Дата документа</dt>
-              <dd className="mono">{formatDate(document.docDate)}</dd>
-            </div>
-            <div>
-              <dt>Раздел</dt>
-              <dd>{document.section ? document.section.name : '—'}</dd>
-            </div>
-            <div>
-              <dt>Файлов</dt>
-              <dd className="mono">{document.files.length}</dd>
-            </div>
-          </dl>
-
-          {document.tags.length > 0 ? (
-            <div className="tag-list">
-              {document.tags.map((tag) => <span key={tag.id} className="chip chip--static">{tag.name}</span>)}
-            </div>
-          ) : null}
-
           {document.annotation ? <p style={{ margin: 0, maxWidth: '90ch' }}>{document.annotation}</p> : null}
-
-          {active ? (
-            <div className="panel admin-panel" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Button onClick={() => setValidityOpen(true)}>Продлить срок</Button>
-              <Button onClick={() => setEditOpen(true)}>Редактировать</Button>
-              {document.isCancelled ? (
-                <Button onClick={async () => {
-                  await reinstate(document.id).unwrap();
-                  toast('Документ возвращён в действие', 'success');
-                }}>
-                  Вернуть в действие
-                </Button>
-              ) : (
-                <Button onClick={() => setCancelOpen(true)}>Снять с действия</Button>
-              )}
-              <div style={{ marginLeft: 'auto' }}>
-                <Button variant="danger" onClick={() => void onTrash()}>В корзину</Button>
-              </div>
-            </div>
-          ) : null}
         </div>
 
         <Tabs<TabKey>
@@ -167,6 +113,59 @@ export function DocumentPage() {
         {tab === 'files' ? <FilesTab document={document} onOpen={setViewer} /> : null}
         {tab === 'text' ? <TextTab document={document} /> : null}
         {tab === 'history' ? <HistoryTab document={document} /> : null}
+
+        {/* сведения о сроках — под файлами: сначала документ, потом его учётные данные */}
+        <div className="card" style={{ marginTop: 16 }}>
+          <dl className="meta-grid">
+            <div>
+              <dt>Срок действия</dt>
+              <dd>
+                <span className="mono" style={{ fontSize: 15, fontWeight: 600 }}>
+                  {document.validUntil ? formatDate(document.validUntil) : 'бессрочно'}
+                </span>
+                <div style={{ marginTop: 2 }}><ValidityDays state={document.validityState} days={document.validityDays} /></div>
+              </dd>
+            </div>
+            <div>
+              <dt>Введён в действие</dt>
+              <dd className="mono">{formatDate(document.effectiveDate)}</dd>
+            </div>
+            <div>
+              <dt>Раздел</dt>
+              <dd>{document.section ? document.section.name : '—'}</dd>
+            </div>
+            <div>
+              <dt>Файлов</dt>
+              <dd className="mono">{document.files.length}</dd>
+            </div>
+          </dl>
+
+          {document.tags.length > 0 ? (
+            <div className="tag-list" style={{ marginTop: 14 }}>
+              {document.tags.map((tag) => <span key={tag.id} className="chip chip--static">{tag.name}</span>)}
+            </div>
+          ) : null}
+        </div>
+
+        {active ? (
+          <div className="panel admin-panel" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
+            <Button onClick={() => setValidityOpen(true)}>Продлить срок</Button>
+            <Button onClick={() => setEditOpen(true)}>Редактировать</Button>
+            {document.isCancelled ? (
+              <Button onClick={async () => {
+                await reinstate(document.id).unwrap();
+                toast('Документ возвращён в действие', 'success');
+              }}>
+                Вернуть в действие
+              </Button>
+            ) : (
+              <Button onClick={() => setCancelOpen(true)}>Снять с действия</Button>
+            )}
+            <div style={{ marginLeft: 'auto' }}>
+              <Button variant="danger" onClick={() => void onTrash()}>В корзину</Button>
+            </div>
+          </div>
+        ) : null}
       </section>
 
       <FileViewer file={viewer} onClose={() => setViewer(null)} />

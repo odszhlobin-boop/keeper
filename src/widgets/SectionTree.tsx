@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import type { SectionNode } from '../shared/api';
 import { classNames } from '../shared/lib';
 
@@ -78,7 +78,25 @@ function TreeNode({ node, level, selectedId, isAdmin, onSelect }: {
           onClick={() => onSelect(node)}
         >
           <span className="tree-node__dot" style={{ background: node.color || 'var(--muted)' }} />
-          <span className="tree-node__name">{node.name}</span>
+          <span
+            className="tree-node__name"
+            title={node.name}
+            onMouseEnter={(event) => {
+              // длинное название «прокручивается»: сдвигаем первую строку на разницу ширин
+              const element = event.currentTarget;
+              const shift = element.scrollWidth - element.clientWidth;
+              if (shift <= 2) return;
+              element.style.setProperty('--name-shift', `-${shift}px`);
+              element.classList.add('tree-node__name--scroll');
+            }}
+            onMouseLeave={(event) => {
+              const element = event.currentTarget;
+              element.classList.remove('tree-node__name--scroll');
+              element.style.removeProperty('--name-shift');
+            }}
+          >
+            {node.name}
+          </span>
           <span className="tree-node__count">{node.documentsCount || 0}</span>
         </button>
       </div>

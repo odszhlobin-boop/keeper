@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
-  openFile, useGetValidityQueueQuery, useSetValidityMutation,
+  apiBase, useGetValidityQueueQuery, useSetValidityMutation,
   type DocumentListItem,
 } from '../shared/api';
 import { Button, EmptyState, Field, Input, Modal, SkeletonRows, ValidityDays, ValidityStamp } from '../shared/ui';
 import { formatDate, toast } from '../shared/lib';
+import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
 
 type Bucket = 'expired' | 'expiring' | 'upcoming';
 
@@ -20,10 +21,28 @@ export function ValidityPage() {
   const { active } = useAdmin();
   const [bucket, setBucket] = useState<Bucket>('expired');
   const [target, setTarget] = useState<DocumentListItem | null>(null);
+  const [viewer, setViewer] = useState<ViewerFile | null>(null);
   const { data, isFetching } = useGetValidityQueueQuery();
 
   const items = data ? data[bucket] : [];
   const counts = data?.counts;
+
+  // файл открывается во встроенном просмотрщике: имя и тип берём из карточки
+  const openCard = async (documentId: number, mainFileId: number) => {
+    try {
+      const response = await fetch(`${apiBase}/documents/${documentId}`);
+      if (!response.ok) throw new Error('карточка недоступна');
+      const card = await response.json();
+      const file = (card.files || []).find((entry: { id: number }) => entry.id === mainFileId);
+      setViewer({
+        id: mainFileId,
+        name: file?.originalName || card.regNumber || 'Документ',
+        mime: file?.mime || null,
+      });
+    } catch {
+      toast('Не удалось открыть файл', 'error');
+    }
+  };
 
   return (
     <>
@@ -96,7 +115,7 @@ export function ValidityPage() {
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>
                         {item.mainFileId ? (
-                          <Button size="s" onClick={() => openFile(item.mainFileId as number)}>Открыть</Button>
+                          <Button size="s" onClick={() => void openCard(item.id, item.mainFileId as number)}>Открыть</Button>
                         ) : null}
                         {active ? (
                           <Button size="s" variant="primary" onClick={() => setTarget(item)}>Продлить</Button>
@@ -112,6 +131,7 @@ export function ValidityPage() {
       </section>
 
       <ExtendModal item={target} onClose={() => setTarget(null)} />
+      <FileViewer file={viewer} onClose={() => setViewer(null)} />
     </>
   );
 }

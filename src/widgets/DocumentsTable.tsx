@@ -1,13 +1,15 @@
 import { useNavigate } from 'react-router-dom';
-import { openFile, type DocumentListItem } from '../shared/api';
+import { type DocumentListItem } from '../shared/api';
 import { ValidityDays, ValidityStamp } from '../shared/ui';
 import { formatDate, toast } from '../shared/lib';
+import type { ViewerFile } from './FileViewer';
 
 interface DocumentsTableProps {
   items: DocumentListItem[];
   sort?: string;
   order?: 'asc' | 'desc';
   onSort: (field: string) => void;
+  onOpenFile: (documentId: number, mainFileId: number) => void;
 }
 
 const COLUMNS: Array<{ key: string; label: string; sortable?: boolean }> = [
@@ -19,7 +21,7 @@ const COLUMNS: Array<{ key: string; label: string; sortable?: boolean }> = [
   { key: 'files', label: 'Файлы' },
 ];
 
-export function DocumentsTable({ items, sort, order, onSort }: DocumentsTableProps) {
+export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: DocumentsTableProps) {
   const navigate = useNavigate();
 
   return (
@@ -100,7 +102,7 @@ export function DocumentsTable({ items, sort, order, onSort }: DocumentsTablePro
                   title="Открыть документ"
                   onClick={(event) => {
                     event.stopPropagation();
-                    openFile(item.mainFileId as number);
+                    onOpenFile(item.id, item.mainFileId as number);
                   }}
                 >
                   Открыть

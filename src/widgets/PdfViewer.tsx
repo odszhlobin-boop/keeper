@@ -14,6 +14,31 @@ interface PdfViewerProps {
 }
 
 /**
+ * Кэш открытых документов: повторное открытие того же файла не перекачивает
+ * его и не разбирает заново. Храним последние три — крупные сканы тяжёлые.
+ */
+const documentCache = new Map<string, pdfjs.PDFDocumentLoadingTask>();
+const CACHE_LIMIT = 3;
+
+function loadDocument(src: string): Promise<pdfjs.PDFDocumentProxy> {
+  const cached = documentCache.get(src);
+  if (cached) return cached.promise;
+
+  const task = pdfjs.getDocument({ url: src, withCredentials: false });
+  documentCache.set(src, task);
+
+  if (documentCache.size > CACHE_LIMIT) {
+    const oldestKey = documentCache.keys().next().value;
+    if (oldestKey && oldestKey !== src) {
+      const evicted = documentCache.get(oldestKey);
+      documentCache.delete(oldestKey);
+      evicted?.destroy().catch(() => {});
+    }
+  }
+  return task.promise;
+}
+
+/**
  * Собственный просмотрщик PDF на pdf.js.
  * Панели миниатюр нет по замыслу: только страницы, масштаб и счётчик.
  * Нативные вьюеры браузера не позволяют управлять боковой панелью.
@@ -47,13 +72,9 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
     setStatus('loading');
     setPageNo(1);
 
-    const task = pdfjs.getDocument({ url: src, withCredentials: false });
-    task.promise
+    loadDocument(src)
       .then((document) => {
-        if (cancelled) {
-          void document.cleanup();
-          return;
-        }
+        if (cancelled) return; // документом владеет кэш — не уничтожаем
         docRef.current = document;
         setPageCount(document.numPages);
         setStatus('ready');
@@ -68,10 +89,8 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
       cancelled = true;
       taskRef.current?.cancel();
       taskRef.current = null;
-      if (docRef.current) {
-        void docRef.current.cleanup();
-        docRef.current = null;
-      }
+      // документ остаётся в кэше: повторное открытие не качает файл заново
+      docRef.current = null;
     };
   }, [src]);
 
