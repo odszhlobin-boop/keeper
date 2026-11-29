@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * Демо-API KEEPER — запускает интерфейс на реальных данных без Firebird.
@@ -333,13 +333,6 @@ app.get('/api/v1/admin/audit', (req, res) => {
     payload: { source: document.fileName },
   }));
   res.json({ items, total: items.length, page: 1, limit: 50 });
-});
-
-app.get('/api/v1/export/documents.xlsx', (_req, res) => {
-  res.status(501).json({
-    error: 'В демо-режиме выгрузка недоступна — она собирается на сервере с Firebird.',
-    code: 'DEMO_MODE',
-  });
 });
 
 app.get('/api/v1/files/:id', (req, res) => {

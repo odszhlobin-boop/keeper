@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * KEEPER — сервер приложения.
@@ -50,7 +50,6 @@ apiRouter.use(require('./routes/documents'));
 apiRouter.use(require('./routes/files'));
 apiRouter.use(require('./routes/search'));
 apiRouter.use(require('./routes/stats'));
-apiRouter.use(require('./routes/export'));
 
 app.use(`${prefix}/api/v1`, apiRouter);
 

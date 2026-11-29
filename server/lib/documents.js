@@ -373,18 +373,6 @@ async function documentTextPreview(documentId, limit = 4000) {
   };
 }
 
-/** Все строки по отбору без пагинации — для выгрузки в Excel. */
-async function loadForExport(query, isAdmin, maxRows = 50000) {
-  const where = buildWhere(query, isAdmin);
-  const rows = await db.query(
-    `${SELECT_BASE}${where.sql} ORDER BY D.REG_NUMBER ASC ROWS ? TO ?`,
-    [...where.params, 1, maxRows]
-  );
-  const items = rows.map(toListItem);
-  await attachTags(items);
-  return items;
-}
-
 module.exports = {
   VALIDITY_LABELS,
   EXPIRING_DAYS,
@@ -399,7 +387,6 @@ module.exports = {
   rebuildSearchText,
   saveDocumentText,
   documentTextPreview,
-  loadForExport,
   toISODate,
   toTimestamp,
 };

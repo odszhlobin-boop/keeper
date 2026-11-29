@@ -128,7 +128,6 @@ npm run import:docs -- --dir "..." --apply --valid-until 2027-12-31
 | Корзина | `DELETE /documents/:id`, `POST /documents/:id/restore`, `DELETE /documents/:id/purge` |
 | Справочники | `GET /reference/{sections,docTypes,divisions,tags,bundle}` + CRUD |
 | Поиск, статистика | `GET /search`, `GET /search/suggest`, `GET /stats/summary` |
-| Экспорт | `GET /export/documents.xlsx` |
 | Служебные | `GET /healthz`, `GET /readyz`, `GET /version` |
 
 Фильтры реестра: `q`, `validity` (`active`/`expiring`/`expired`/`perpetual`/`cancelled`), `sectionId`
@@ -242,7 +241,6 @@ server/
     adminMode.js        токен админ-режима, elevate/drop/guard
     documents.js        выборки картотеки, состояние срока, DTO
     files.js            приём файлов, SHA-256, выдача inline
-    excel.js            реестр в XLSX (ExcelJS)
     audit.js            журнал действий
   routes/               admin, documents, files, reference, search, stats, export, health
 src/

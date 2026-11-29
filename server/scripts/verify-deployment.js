@@ -1,8 +1,8 @@
-'use strict';
+﻿'use strict';
 
 /**
  * Быстрая проверка живого развёртывания: админ-вход, создание карточки с файлом,
- * продление срока с основанием, поиск, снятие/возврат, выгрузка Excel, удаление.
+ * продление срока с основанием, поиск, снятие/возврат, удаление.
  * Данные после прогона удаляются (purge), база остаётся чистой.
  */
 
@@ -120,13 +120,7 @@ async function json(response) {
   }).then(json);
   check('возврат в действие', reinstated.validityState === 'active', 'состояние=' + reinstated.validityState);
 
-  // 8. выгрузка Excel
-  const xlsx = await fetch(API + '/export/documents.xlsx');
-  const bytes = await xlsx.arrayBuffer();
-  check('выгрузка Excel', xlsx.ok && bytes.byteLength > 5000,
-    xlsx.status + ', ' + Math.round(bytes.byteLength / 1024) + ' КБ');
-
-  // 9. чистота: удаляем тестовую карточку окончательно
+  // 8. чистота: удаляем тестовую карточку окончательно
   const purged = await fetch(API + '/documents/' + id + '/purge', { method: 'DELETE', headers: auth });
   check('удаление тестовой карточки', purged.ok, 'status=' + purged.status);
 
