@@ -107,3 +107,20 @@ npm run import:docs -- --dir … --apply
 & "C:\Program Files\Firebird\Firebird_5_0\gbak.exe" -b -user SYSDBA -password keeperTest1 `
   "127.0.0.1:C:\KEEPER\db\keeper.fdb" "C:\KEEPER\backup\keeper-$(Get-Date -f yyyyMMdd).fbk"
 ```
+
+## 6. Перенос готовой базы на другой сервер
+
+В комплекте (`data\db\keeper.fdb` + `data\files`) уже лежит наполненная картотека: 67 документов,
+один раздел, теги, пароль админ-режима. Импорт после переноса не нужен.
+
+1. Распаковать пакет на сервере. Данные разложить в `C:\KEEPER\db\keeper.fdb` и `C:\KEEPER\files`,
+   либо указать в `.env` пути внутри папки приложения (`…\data\db\keeper.fdb`, `…\data\files`).
+2. Проверить в `server\.env`: `FB_PASSWORD` (пароль SYSDBA **серверного** Firebird),
+   `FB_DATABASE`, `FILES_ROOT`, `PORT`.
+3. Права: службе Firebird — на каталог базы, процессу Node — на каталог файлов.
+4. Запустить `npm start`, проверить `/readyz` и `GET /api/v1/stats/summary` (`total: 67`),
+   открыть пару документов.
+5. Пароль админ-режима уже в базе (`adminODS`) — сменить в «Админ → Настройки».
+
+Горячий перенос без остановки старого сервера — `gbak -b` → `gbak -c` (см. раздел 5).
+Пошаговый вариант с командами — в README пакета, раздел «Перенос на сервер».
