@@ -38,23 +38,21 @@ function loadDocument(src: string): Promise<pdfjs.PDFDocumentProxy> {
   return task.promise;
 }
 
+/** Отступ между листами, px — должен совпадать с gap в CSS. */
+const PAGE_GAP = 12;
+/** Запас сверху и снизу, в пределах которого страницы уже отрисованы. */
+const RENDER_MARGIN = 1200;
+const MIN_ZOOM = 0.3;
+const MAX_ZOOM = 4;
+
 /**
- * Собственный просмотрщик PDF на pdf.js.
- * Панели миниатюр нет по замыслу: только страницы, масштаб и счётчик.
- * Нативные вьюеры браузера не позволяют управлять боковой панелью.
+ * Просмотрщик PDF на pdf.js: весь документ подряд, как в обычном вьюере.
+ * Панели миниатюр нет по замыслу. Страницы рисуются по мере прокрутки,
+ * далёкие — освобождаются, чтобы 600-страничный файл не съел память.
  */
 export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const docRef = useRef<pdfjs.PDFDocumentProxy | null>(null);
-
-  // Отрисовка строго последовательная: pdf.js нельзя запускать на одном холсте
-  // дважды одновременно — второй проход накладывает свою матрицу на незакрытый
-  // первый и страница выходит перевёрнутой.
-  const taskRef = useRef<pdfjs.RenderTask | null>(null);
-  const busyRef = useRef(false);
-  const dirtyRef = useRef(false);
-  const fitWidthRef = useRef(0);
 
   const [pageCount, setPageCount] = useState(0);
   const [pageNo, setPageNo] = useState(1);
@@ -63,20 +61,45 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
   const [fit, setFit] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorText, setErrorText] = useState('');
+  const [pages, setPages] = useState<Array<{ w: number; h: number }>>([]);
 
-  const viewRef = useRef({ pageNo, zoom, fit });
-  viewRef.current = { pageNo, zoom, fit };
+  // базовые размеры страниц (масштаб 1:1) и текущий масштаб
+  const baseRef = useRef({ w: 0, h: 0 });
+  const baseSizesRef = useRef<Map<number, { w: number; h: number }>>(new Map());
+  const metricsRef = useRef({ scale: 1.4, ratio: 1 });
 
-  // --- загрузка документа
+  const sheetRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const renderedRef = useRef<Map<number, HTMLCanvasElement>>(new Map());
+  const tasksRef = useRef<Map<number, pdfjs.RenderTask>>(new Map());
+  const queueRef = useRef<number[]>([]);
+  const pumpingRef = useRef(false);
+  const recordsRef = useRef<Array<{ w: number; h: number }>>([]);
+  const offsetsRef = useRef<number[]>([]);
+
+  const pagesRef = useRef(pages);
+  pagesRef.current = pages;
+  const countRef = useRef(pageCount);
+  countRef.current = pageCount;
+  const zoomRef = useRef({ zoom, fit });
+  zoomRef.current = { zoom, fit };
+
+  // ------------------------------------------------------------ загрузка файла
+
   useEffect(() => {
     let cancelled = false;
     setStatus('loading');
     setPageNo(1);
+    setPages([]);
+    renderedRef.current.forEach((canvas) => canvas.remove());
+    renderedRef.current.clear();
 
     loadDocument(src)
-      .then((document) => {
+      .then(async (document) => {
         if (cancelled) return; // документом владеет кэш — не уничтожаем
         docRef.current = document;
+        const first = await document.getPage(1);
+        const base = first.getViewport({ scale: 1 });
+        baseRef.current = { w: base.width, h: base.height };
         setPageCount(document.numPages);
         setStatus('ready');
       })
@@ -88,124 +111,246 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
 
     return () => {
       cancelled = true;
-      taskRef.current?.cancel();
-      taskRef.current = null;
+      tasksRef.current.forEach((task) => task.cancel());
+      tasksRef.current.clear();
+      queueRef.current = [];
       // документ остаётся в кэше: повторное открытие не качает файл заново
       docRef.current = null;
     };
   }, [src]);
 
-  // --- одна отрисовка текущей страницы
-  const draw = useCallback(async () => {
-    const document = docRef.current;
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!document || !canvas || !container) return;
+  // ------------------------------------------------------------ масштаб и раскладка
 
-    const view = viewRef.current;
-    const page = await document.getPage(view.pageNo);
-    const base = page.getViewport({ scale: 1 });
-    const available = Math.max(320, container.clientWidth - 32);
-    const scale = view.fit ? available / base.width : view.zoom;
-    fitWidthRef.current = available;
+  const relayout = useCallback((keepPage: number) => {
+    const container = scrollRef.current;
+    if (!container || !baseRef.current.w) return;
 
-    // Плотность пикселей учитываем масштабом страницы: pdf.js сам управляет
-    // матрицей контекста и сбрасывает её при старте отрисовки.
+    const available = Math.max(320, container.clientWidth - 48);
+    const scale = zoomRef.current.fit ? available / baseRef.current.w : zoomRef.current.zoom;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    metricsRef.current = { scale, ratio };
+
+    // старые холсты не годятся при новом масштабе — освобождаем
+    tasksRef.current.forEach((task) => task.cancel());
+    tasksRef.current.clear();
+    renderedRef.current.forEach((canvas) => canvas.remove());
+    renderedRef.current.clear();
+    queueRef.current = [];
+
+    const total = countRef.current;
+    const next: Array<{ w: number; h: number }> = [];
+    for (let index = 0; index < total; index += 1) {
+      const base = baseSizesRef.current.get(index) || baseRef.current;
+      next.push({ w: Math.floor(base.w * scale), h: Math.floor(base.h * scale) });
+    }
+    recordsRef.current = next;
+    setPages(next);
+
+    // возвращаемся к той же странице: считаем смещение в новой раскладке
+    let target = 0;
+    for (let index = 0; index < Math.min(keepPage - 1, next.length); index += 1) {
+      target += next[index].h + PAGE_GAP;
+    }
+    window.requestAnimationFrame(() => {
+      if (scrollRef.current) scrollRef.current.scrollTop = target;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'ready') return;
+    relayout(pageNo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, fit, zoom, pageCount]);
+
+  // ------------------------------------------------------------ отрисовка страниц
+
+  const renderPage = useCallback(async (index: number) => {
+    const pdf = docRef.current;
+    const sheet = sheetRefs.current[index];
+    if (!pdf || !sheet || renderedRef.current.has(index)) return;
+
+    const page = await pdf.getPage(index + 1);
+    if (!sheetRefs.current[index]) return;
+
+    const base = page.getViewport({ scale: 1 });
+    const { scale, ratio } = metricsRef.current;
     const viewport = page.getViewport({ scale: scale * ratio });
 
+    const canvas = document.createElement('canvas');
     canvas.width = Math.floor(viewport.width);
     canvas.height = Math.floor(viewport.height);
     canvas.style.width = `${Math.floor(viewport.width / ratio)}px`;
     canvas.style.height = `${Math.floor(viewport.height / ratio)}px`;
+    canvas.style.display = 'block';
 
     const context = canvas.getContext('2d');
     if (!context) return;
 
-    const previous = taskRef.current;
-    if (previous) {
-      previous.cancel();
-      try {
-        await previous.promise;
-      } catch {
-        // отменённый проход не считается ошибкой
-      }
-    }
-
     const task = page.render({ canvas, canvasContext: context, viewport });
-    taskRef.current = task;
+    tasksRef.current.set(index, task);
     try {
       await task.promise;
     } catch (error) {
-      if ((error as { name?: string }).name !== 'RenderingCancelledException') throw error;
+      if ((error as { name?: string }).name !== 'RenderingCancelledException') {
+        console.warn('[pdf] страница не отрисована:', error);
+      }
+      return;
     } finally {
-      if (taskRef.current === task) taskRef.current = null;
+      tasksRef.current.delete(index);
+    }
+
+    if (!sheetRefs.current[index]) return;
+    sheet.appendChild(canvas);
+    renderedRef.current.set(index, canvas);
+
+    // размеры страниц изредка отличаются от первой — поправим плейсхолдер
+    if (Math.abs(base.width * scale - sheet.clientWidth) > 1) {
+      baseSizesRef.current.set(index, { w: base.width, h: base.height });
+      setPages((prev) => {
+        if (!prev[index]) return prev;
+        const next = prev.slice();
+        next[index] = { w: Math.floor(base.width * scale), h: Math.floor(base.height * scale) };
+        recordsRef.current = next;
+        return next;
+      });
     }
   }, []);
 
-  // --- очередь: пока идёт отрисовка, новые запросы схлопываются в один
-  const schedule = useCallback(() => {
-    if (busyRef.current) {
-      dirtyRef.current = true;
-      return;
-    }
-    busyRef.current = true;
+  /** Очередь: pdf.js рендерит последовательно, лишние запросы схлопываем. */
+  const pump = useCallback(() => {
+    if (pumpingRef.current) return;
+    pumpingRef.current = true;
     void (async () => {
-      try {
-        do {
-          dirtyRef.current = false;
-          await draw();
-        } while (dirtyRef.current);
-      } catch (error) {
-        setErrorText((error as Error).message || 'не удалось отрисовать страницу');
-        setStatus('error');
-      } finally {
-        busyRef.current = false;
+      while (queueRef.current.length > 0) {
+        const index = queueRef.current.shift() as number;
+        if (renderedRef.current.has(index)) continue;
+        try {
+          await renderPage(index);
+        } catch (error) {
+          console.warn('[pdf] ошибка отрисовки:', error);
+        }
       }
+      pumpingRef.current = false;
     })();
-  }, [draw]);
+  }, [renderPage]);
 
-  useEffect(() => {
-    if (status !== 'ready') return;
-    schedule();
-  }, [status, pageNo, zoom, fit, schedule]);
+  const recalcOffsets = useCallback(() => {
+    const records = recordsRef.current;
+    const offsets: number[] = [];
+    let y = 0;
+    for (let index = 0; index < records.length; index += 1) {
+      offsets.push(y);
+      y += records[index].h + PAGE_GAP;
+    }
+    offsetsRef.current = offsets;
+  }, []);
 
-  // --- перерисовка при изменении размера окна (режим «по ширине»)
-  useEffect(() => {
-    if (status !== 'ready' || !fit) return;
-    const observer = new ResizeObserver(() => {
-      const container = containerRef.current;
-      if (!container) return;
-      // холст сам меняет размер — реагируем только на реальное изменение ширины
-      if (Math.abs(container.clientWidth - 32 - fitWidthRef.current) < 2) return;
-      schedule();
+  const updateVisible = useCallback(() => {
+    const container = scrollRef.current;
+    if (!container || recordsRef.current.length === 0) return;
+
+    recalcOffsets();
+    const offsets = offsetsRef.current;
+    const records = recordsRef.current;
+    const top = container.scrollTop - RENDER_MARGIN;
+    const bottom = container.scrollTop + container.clientHeight + RENDER_MARGIN;
+
+    let start = 0;
+    while (start < records.length && offsets[start] + records[start].h < top) start += 1;
+    let end = start;
+    while (end < records.length && offsets[end] < bottom) end += 1;
+
+    for (let index = start; index < end; index += 1) {
+      if (!renderedRef.current.has(index)) queueRef.current.push(index);
+    }
+    pump();
+
+    // освобождаем страницы, ушедшие далеко за пределы экрана
+    renderedRef.current.forEach((canvas, index) => {
+      if (index < start - 1 || index > end) {
+        canvas.remove();
+        renderedRef.current.delete(index);
+      }
     });
-    if (containerRef.current) observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, [status, fit, schedule]);
 
-  // --- клавиатура
+    // текущая страница — та, что занимает верхнюю часть окна
+    const current = container.scrollTop + container.clientHeight * 0.3;
+    let page = 1;
+    for (let index = 0; index < offsets.length; index += 1) {
+      if (offsets[index] <= current) page = index + 1;
+      else break;
+    }
+    setPageNo((prev) => (prev === page ? prev : page));
+  }, [pump, recalcOffsets]);
+
+  // прокрутка: обновляем видимые страницы через requestAnimationFrame
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container || status !== 'ready') return undefined;
+
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        updateVisible();
+      });
+    };
+
+    container.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    updateVisible();
+
+    return () => {
+      container.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [status, pages, updateVisible]);
+
+  // после пересчёта раскладки сразу подтягиваем видимые страницы
+  useEffect(() => {
+    if (status === 'ready' && pages.length > 0) updateVisible();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pages, status]);
+
+  const goToPage = (target: number) => {
+    const total = countRef.current || 1;
+    const page = Math.min(total, Math.max(1, target));
+    const container = scrollRef.current;
+    const offset = offsetsRef.current[page - 1];
+    if (container && typeof offset === 'number') container.scrollTop = offset;
+    setPageNo(page);
+  };
+
+  // ------------------------------------------------------------ клавиатура
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
-      if (event.key === 'ArrowRight' || event.key === 'PageDown') {
-        setPageNo((current) => Math.min(pageCount || 1, current + 1));
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        goToPage(pageNo + 1);
       }
-      if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
-        setPageNo((current) => Math.max(1, current - 1));
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        goToPage(pageNo - 1);
       }
       if (event.key === '+' || event.key === '=') {
         setFit(false);
-        setZoom((current) => Math.min(4, current + 0.2));
+        setZoom((current) => Math.min(MAX_ZOOM, current + 0.2));
       }
       if (event.key === '-') {
         setFit(false);
-        setZoom((current) => Math.max(0.3, current - 0.2));
+        setZoom((current) => Math.max(MIN_ZOOM, current - 0.2));
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose, pageCount]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onClose, pageNo, pageCount]);
+
+  // ------------------------------------------------------------ разметка
 
   return (
     <div className="viewer-overlay" role="dialog" aria-modal="true" aria-label={name}>
@@ -228,7 +373,7 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
               className="iconbtn"
               aria-label="Предыдущая страница"
               disabled={pageNo <= 1}
-              onClick={() => setPageNo((current) => Math.max(1, current - 1))}
+              onClick={() => goToPage(pageNo - 1)}
             >
               ‹
             </button>
@@ -240,7 +385,7 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
               className="iconbtn"
               aria-label="Следующая страница"
               disabled={pageNo >= pageCount}
-              onClick={() => setPageNo((current) => Math.min(pageCount, current + 1))}
+              onClick={() => goToPage(pageNo + 1)}
             >
               ›
             </button>
@@ -251,7 +396,7 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
               type="button"
               className="iconbtn"
               aria-label="Уменьшить"
-              onClick={() => { setFit(false); setZoom((current) => Math.max(0.3, current - 0.2)); }}
+              onClick={() => { setFit(false); setZoom((current) => Math.max(MIN_ZOOM, current - 0.2)); }}
             >
               −
             </button>
@@ -260,7 +405,7 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
               type="button"
               className="iconbtn"
               aria-label="Увеличить"
-              onClick={() => { setFit(false); setZoom((current) => Math.min(4, current + 0.2)); }}
+              onClick={() => { setFit(false); setZoom((current) => Math.min(MAX_ZOOM, current + 0.2)); }}
             >
               +
             </button>
@@ -274,7 +419,7 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
           </div>
         </div>
 
-        <div className="viewer__canvas" ref={containerRef}>
+        <div className="viewer__canvas" ref={scrollRef}>
           {status === 'loading' ? <div className="viewer__hint">Открываю документ…</div> : null}
           {status === 'error' ? (
             <div className="viewer__hint">
@@ -284,11 +429,20 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
               </div>
             </div>
           ) : null}
-          <canvas
-            ref={canvasRef}
-            className="viewer__page"
-            style={{ display: status === 'ready' ? 'block' : 'none' }}
-          />
+
+          {status === 'ready' ? (
+            <div className="viewer__pages">
+              {pages.map((size, index) => (
+                <div
+                  key={index}
+                  className="viewer__page"
+                  data-page={index + 1}
+                  ref={(element) => { sheetRefs.current[index] = element; }}
+                  style={{ width: size.w, height: size.h }}
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

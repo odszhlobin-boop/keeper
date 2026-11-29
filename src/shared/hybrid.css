@@ -799,8 +799,28 @@ a:hover { text-decoration: underline; }
 }
 .viewer__counter { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--grey-26); }
 .viewer__zoom { font-size: 12px; color: var(--muted); }
-.viewer__canvas { background: var(--paper); padding: 20px; }
-.viewer__page { border-radius: 8px; box-shadow: var(--shadow-float); }
+.viewer__canvas {
+  display: block;
+  overflow: auto;
+  padding: 20px;
+  background: var(--paper);
+}
+/* документ целиком: страницы идут подряд, отрисовываются по мере прокрутки */
+.viewer__pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 100%;
+}
+.viewer__page {
+  position: relative;
+  overflow: hidden;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: var(--shadow-float);
+}
+.viewer__page canvas { display: block; }
 .viewer__image-wrap { background: var(--paper); }
 .viewer__hint { font-size: 13px; color: var(--muted); }
 .viewer__frame { background: var(--paper); }
