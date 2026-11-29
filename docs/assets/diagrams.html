@@ -1,0 +1,400 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>KEEPER — схемы архитектуры</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #fff; }
+  body { font-family: "Segoe UI", "Inter", Arial, sans-serif; color: #1b2430; }
+
+  .sheet { width: 1360px; height: 900px; position: relative; overflow: hidden;
+           background: #fff; padding: 24px 26px; }
+
+  h1 { font-size: 25px; font-weight: 650; letter-spacing: -0.2px; }
+  .sub { font-size: 13.5px; color: #5a6b80; margin-top: 4px; }
+  .head { border-bottom: 2px solid #1e5aa8; padding-bottom: 10px; margin-bottom: 18px; }
+  .head .num { display:inline-block; background:#1e5aa8; color:#fff; font-size:13px;
+               font-weight:600; padding:2px 9px; border-radius:4px; margin-right:10px;
+               vertical-align:3px; letter-spacing:.4px; }
+
+  .band { border: 1px solid #c9d3e0; border-radius: 8px; background: #f7f9fc;
+          padding: 12px 16px 14px; position: relative; }
+  .band > .title { font-size: 12px; font-weight: 700; letter-spacing: .9px;
+                   text-transform: uppercase; color: #1e5aa8; margin-bottom: 10px; }
+
+  .row { display: flex; gap: 12px; }
+  .col { display: flex; flex-direction: column; gap: 10px; }
+
+  .box { border: 1px solid #b9c6d8; border-radius: 6px; background: #fff;
+         padding: 9px 12px; font-size: 13px; line-height: 1.32; }
+  .box .t { font-weight: 600; }
+  .box .d { color: #5a6b80; font-size: 11.8px; margin-top: 2px; line-height:1.3; }
+  .box.accent { border-color: #1e5aa8; background: #eef4fc; }
+  .box.dark { background: #1b2430; color: #eef2f7; border-color: #1b2430; }
+  .box.dark .d { color: #a9b8c9; }
+  .box.green { border-color: #1f7a4d; background: #eef8f2; }
+  .box.amber { border-color: #b7791f; background: #fdf6e9; }
+  .box.plain { background: #f1f4f9; }
+
+  .flow { display: flex; align-items: center; justify-content: center; gap: 10px;
+          height: 46px; color: #1e5aa8; font-size: 12.5px; font-weight: 600; }
+  .flow .arrow { font-size: 20px; line-height: 1; }
+
+  .grid { display: grid; gap: 10px; }
+
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.tbl th, table.tbl td { border: 1px solid #c9d3e0; padding: 5px 9px; text-align: left; }
+  table.tbl th { background: #e8eef7; font-weight: 600; }
+
+  .tag { display:inline-block; font-size:10.5px; font-weight:600; padding:1px 6px;
+         border-radius:3px; background:#e8eef7; color:#1e5aa8; }
+  .tag.g { background:#e6f4ec; color:#1f7a4d; }
+  .tag.a { background:#fbf0dc; color:#8a5c10; }
+  .tag.r { background:#fbeaea; color:#a8322a; }
+  .muted { color:#5a6b80; }
+  .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11.5px; }
+  .note { font-size: 11.5px; color: #5a6b80; line-height: 1.35; }
+
+  /* ERD */
+  .tblbox { border: 1px solid #b9c6d8; border-radius: 6px; background:#fff; overflow:hidden; }
+  .tblbox .nm { background:#1e5a8a1a; border-bottom:1px solid #b9c6d8; padding:5px 9px;
+                font-size:12px; font-weight:700; color:#1e5aa8; letter-spacing:.3px; }
+  .tblbox .fld { padding:2px 9px; font-size:11.3px; display:flex; justify-content:space-between; gap:8px; }
+  .tblbox .fld span:last-child { color:#8a97a8; font-size:10.5px; }
+  .tblbox .pk { font-weight:600; }
+
+  /* pipeline */
+  .step { display:flex; align-items:flex-start; gap:10px; }
+  .step .n { flex:0 0 24px; height:24px; border-radius:50%; background:#1e5aa8; color:#fff;
+             font-size:11.5px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .step .tx { font-size:12.6px; line-height:1.25; padding-top:2px; }
+  .step .tx b { font-weight:650; }
+  .step .tx i { font-style:normal; color:#5a6b80; }
+  .grp { border-left: 3px solid #1e5aa8; padding-left: 12px; }
+  .grp.amber { border-color:#b7791f; }
+  .grp.green { border-color:#1f7a4d; }
+  .grp.red { border-color:#b03a2e; }
+  .grp .lbl { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.8px;
+              color:#5a6b80; margin-bottom:7px; }
+
+  /* FSD */
+  .layer { border:1px solid #b9c6d8; border-radius:6px; padding:8px 14px; background:#fff;
+           display:flex; align-items:center; justify-content:space-between; gap:20px; }
+  .layer .l { font-size:14px; font-weight:650; }
+  .layer .l small { display:block; font-weight:400; font-size:11.5px; color:#5a6b80; margin-top:1px; }
+  .layer .r { font-size:11.5px; color:#5a6b80; text-align:right; max-width:640px; line-height:1.3; }
+  .layer.c0 { background:#1b2430; color:#fff; border-color:#1b2430; }
+  .layer.c0 .l small, .layer.c0 .r { color:#a9b8c9; }
+  .layer.c1 { background:#eef4fc; border-color:#1e5aa8; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. КОМПОНЕНТНАЯ АРХИТЕКТУРА ============ -->
+<section class="sheet">
+  <div class="head">
+    <h1><span class="num">СХЕМА 1</span>Компонентная архитектура KEEPER</h1>
+    <div class="sub">Три исполняемых компонента, один шлюз к данным. Все обращения к данным — только с сервера приложения.</div>
+  </div>
+
+  <div class="band" style="height:236px">
+    <div class="title">Клиентская часть — одна кодовая база</div>
+    <div class="row" style="margin-bottom:10px">
+      <div class="box" style="flex:1"><div class="t">Браузер на АРМ</div><div class="d">основной режим, без установки</div></div>
+      <div class="box accent" style="flex:1"><div class="t">Настольное приложение</div><div class="d">Electron + автообновление, ярлык на рабочем столе</div></div>
+      <div class="box" style="flex:1"><div class="t">Киоск-режим</div><div class="d">общий терминал, без меню</div></div>
+      <div class="box plain" style="flex:1.3"><div class="t">Адаптер окружения</div><div class="d">единственное место, где различаются режимы: адрес сервера, файловые диалоги, кэш</div></div>
+    </div>
+    <div class="col">
+      <div class="box" style="width:100%"><div class="t">SPA · React 18 + TypeScript + Vite · RTK Query · SCSS-модули</div><div class="d">Feature-Sliced Design: app → pages → widgets → features → entities → shared</div></div>
+      <div class="box plain" style="width:100%"><div class="t">IndexedDB (Dexie): картотека · справочники · черновики · очередь отправки · кэш файлов</div></div>
+    </div>
+  </div>
+
+  <div class="flow"><span class="arrow">▼</span> HTTP(S), JSON, Bearer JWT — единственный канал доступа к данным<span class="arrow" style="transform:rotate(180deg)">▼</span></div>
+
+  <div class="band" style="height:262px">
+    <div class="title">Сервер приложения — Node.js + Express, один порт</div>
+    <div class="row" style="align-items:stretch; margin-bottom:10px">
+      <div class="box" style="flex:1"><div class="t">1 · HTTP-конвейер</div><div class="d">request-id, защитные заголовки, CORS, лимиты, статика, SPA-fallback</div></div>
+      <div class="box" style="flex:1"><div class="t">2 · Аутентификация</div><div class="d">JWT HS256 + refresh, TOKEN_VERSION, блокировки</div></div>
+      <div class="box" style="flex:1"><div class="t">3 · Авторизация</div><div class="d">реестр прав, права ролей, эффективный скоуп</div></div>
+      <div class="box accent" style="flex:1"><div class="t">4 · Роутеры /api/v1</div><div class="d">9 групп, 95 эндпоинтов, валидация zod</div></div>
+    </div>
+    <div class="row" style="margin-bottom:10px">
+      <div class="box" style="flex:1"><div class="t">Файловый сервис</div><div class="d">приём, SHA-256, квоты, потоковая выдача с Range</div></div>
+      <div class="box" style="flex:1"><div class="t">Поиск и фасеты</div><div class="d">SEARCH_TEXT, SEARCH_TOKENS, автодополнение</div></div>
+      <div class="box" style="flex:1"><div class="t">Экспорт и печать</div><div class="d">XLSX потоком, печатные формы</div></div>
+      <div class="box" style="flex:1"><div class="t">Аудит</div><div class="d">журнал действий, срок хранения 5 лет</div></div>
+    </div>
+    <div class="box dark" style="width:100%"><div class="t">Слой данных</div><div class="d">пулы по скоупу · AsyncLocalStorage · query / execute / queryOne / queryPage / withTransaction · мигратор</div></div>
+  </div>
+
+  <div class="flow"><span class="arrow">▼</span> протокол Firebird — только с сервера, СУБД слушает loopback</div>
+
+  <div class="band" style="height:132px">
+    <div class="title">Хранилище</div>
+    <div class="row">
+      <div class="box green" style="flex:1.6"><div class="t">Firebird 5 · keeper.fdb</div><div class="d">документы · версии · пересмотры · справочники · аудит · поисковый индекс</div></div>
+      <div class="box green" style="flex:0.9"><div class="t">Firebird 5 · users.fdb</div><div class="d">учётки · права ролей · сессии</div></div>
+      <div class="box amber" style="flex:1.3"><div class="t">Файловое хранилище</div><div class="d">documents/YYYY/MM/uuid.ext · контроль SHA-256 · квоты</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. РАЗВЁРТЫВАНИЕ ============ -->
+<section class="sheet">
+  <div class="head">
+    <h1><span class="num">СХЕМА 2</span>Схема развёртывания</h1>
+    <div class="sub">Один сервер приложения в корпоративной сети. Firebird и файловое хранилище недоступны клиентам напрямую.</div>
+  </div>
+
+  <div class="row" style="gap:20px">
+    <div class="band" style="flex:1; height:520px">
+      <div class="title">Сервер приложения · Windows Server</div>
+      <div class="box accent" style="margin-bottom:10px"><div class="t">Служба ОС / PM2 · node server/index.js</div><div class="d">KEEPER_MODE=production · PORT=8443 · BIND_HOST=адрес корпоративной сети</div></div>
+      <table class="tbl" style="margin-bottom:12px">
+        <tr><th style="width:290px">Каталог</th><th>Назначение</th></tr>
+        <tr><td class="mono">C:\KEEPER\server\</td><td>код сервера, миграции, скрипты</td></tr>
+        <tr><td class="mono">C:\KEEPER\dist\</td><td>собранный фронтенд</td></tr>
+        <tr><td class="mono">C:\KEEPER\db\</td><td><span class="mono">keeper.fdb</span>, <span class="mono">users.fdb</span></td></tr>
+        <tr><td class="mono">C:\KEEPER\files\</td><td>файловое хранилище (отдельный том)</td></tr>
+        <tr><td class="mono">C:\KEEPER\backup\</td><td>резервные копии, отдельный носитель</td></tr>
+        <tr><td class="mono">C:\KEEPER\logs\</td><td>журналы с rotation</td></tr>
+      </table>
+      <div class="box green"><div class="t">Firebird 5 · SuperServer · служба Windows</div><div class="d">слушает 127.0.0.1:3050 · доступ только с сервера приложения · учётная запись СУБД не используется людьми</div></div>
+      <div class="box plain" style="margin-top:10px"><div class="t">Планировщик внутренних задач</div><div class="d">пересчёт признака «просрочен» · напоминания о пересмотрах · контроль квоты хранилища · ротация аудита</div></div>
+    </div>
+
+    <div class="col" style="width:468px; gap:12px">
+      <div class="note" style="margin-bottom:2px">Рабочие места подключаются по HTTP(S) к порту 8443. Порт открыт только для подсети пользователей (ALLOWED_CLIENTS).</div>
+      <div class="box"><div class="t">АРМ №1 — настольное приложение</div><div class="d">Windows 10/11 · установщик NSIS · автообновление · адрес сервера проверяется при сохранении</div></div>
+      <div class="box"><div class="t">АРМ №2 — браузер</div><div class="d">Chrome / Edge / Firefox · без установки · тот же интерфейс</div></div>
+      <div class="box"><div class="t">Терминал общего доступа</div><div class="d">киоск-режим того же приложения</div></div>
+      <div class="box plain"><div class="t">Мониторинг предприятия</div><div class="d">опрашивает /readyz раз в минуту</div></div>
+      <div class="box plain"><div class="t">Каталог обновлений</div><div class="d">внутренний HTTP-фид для electron-updater · 3 последние версии</div></div>
+      <div class="box amber"><div class="t">Резервные копии</div><div class="d">gbak ежедневно + копия файлов · 14 ежедневных + 6 месячных · проверка восстановлением еженедельно</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. МОДЕЛЬ ДАННЫХ ============ -->
+<section class="sheet">
+  <div class="head">
+    <h1><span class="num">СХЕМА 4</span>Логическая модель данных</h1>
+    <div class="sub">Справочники → картотека → версии, файлы, пересмотры. Аудит и индекс поиска — служебные. Учётки — в отдельной базе.</div>
+  </div>
+
+  <div class="row" style="gap:16px; align-items:flex-start">
+
+    <div class="col" style="flex:1">
+      <div class="note" style="font-weight:700; color:#1e5aa8; text-transform:uppercase; letter-spacing:.8px; font-size:11px">Справочники</div>
+      <div class="tblbox"><div class="nm">DIVISIONS · подразделения</div>
+        <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>CODE</span><span>UQ</span></div><div class="fld"><span>NAME</span><span></span></div></div>
+      <div class="tblbox"><div class="nm">SECTIONS · разделы</div>
+        <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>PARENT_ID</span><span>FK</span></div><div class="fld"><span>CODE</span><span>UQ</span></div><div class="fld"><span>PATH</span><span>поддерево</span></div><div class="fld"><span>LEVEL_NO 1…3</span><span></span></div></div>
+      <div class="tblbox"><div class="nm">DOC_TYPES · виды документов</div>
+        <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>CODE</span><span>UQ</span></div><div class="fld"><span>NAME</span><span></span></div></div>
+      <div class="tblbox"><div class="nm">TAGS · теги</div>
+        <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>NORM_NAME</span><span>UQ</span></div><div class="fld"><span>USAGE_COUNT</span><span></span></div></div>
+      <div class="tblbox"><div class="nm">REVIEW_PERIODS</div>
+        <div class="fld pk"><span>MONTHS</span><span>PK</span></div><div class="fld"><span>NAME</span><span></span></div></div>
+    </div>
+
+    <div class="col" style="flex:1.38">
+      <div class="note" style="font-weight:700; color:#1e5aa8; text-transform:uppercase; letter-spacing:.8px; font-size:11px">Картотека</div>
+      <div class="tblbox" style="border-color:#1e5aa8"><div class="nm" style="background:#1e5aa81f">DOCUMENTS · карточка документа</div>
+        <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>REG_NUMBER</span><span>UQ</span></div>
+        <div class="fld"><span>TITLE / ANNOTATION / KEYWORDS</span><span>поиск</span></div>
+        <div class="fld"><span>SECTION_ID · DOC_TYPE_ID</span><span>FK</span></div>
+        <div class="fld"><span>DIVISION_ID · RESPONSIBLE_ID</span><span>FK</span></div>
+        <div class="fld"><span>STATUS</span><span>4 значения</span></div>
+        <div class="fld"><span>DOC_DATE · EFFECTIVE_DATE</span><span></span></div>
+        <div class="fld"><span>REVIEW_PERIOD_MONTHS</span><span>FK</span></div>
+        <div class="fld"><span>LAST_REVIEW_DATE</span><span></span></div>
+        <div class="fld"><span>NEXT_REVIEW_DATE</span><span>IDX</span></div>
+        <div class="fld"><span>CURRENT_VERSION_ID</span><span>FK</span></div>
+        <div class="fld"><span>ROW_VERSION</span><span>блокировка</span></div>
+        <div class="fld"><span>IS_DELETED</span><span>корзина</span></div></div>
+
+      <div class="row" style="gap:12px">
+        <div class="tblbox" style="flex:1"><div class="nm">DOC_VERSIONS</div>
+          <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>DOCUMENT_ID</span><span>FK</span></div>
+          <div class="fld"><span>VERSION_NO</span><span>UQ+</span></div><div class="fld"><span>STATE</span><span>4 сост.</span></div>
+          <div class="fld"><span>IS_CURRENT</span><span>1 = да</span></div><div class="fld"><span>APPROVED_BY</span><span></span></div></div>
+        <div class="tblbox" style="flex:1"><div class="nm">DOC_FILES</div>
+          <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>DOCUMENT_ID</span><span>FK</span></div>
+          <div class="fld"><span>VERSION_ID</span><span>FK</span></div><div class="fld"><span>KIND</span><span>4 вида</span></div>
+          <div class="fld"><span>SHA256 / SIZE</span><span>IDX</span></div><div class="fld"><span>STORED_PATH</span><span>uuid</span></div></div>
+      </div>
+
+      <div class="row" style="gap:12px">
+        <div class="tblbox" style="flex:1"><div class="nm">DOC_REVIEWS</div>
+          <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>DOCUMENT_ID</span><span>FK</span></div>
+          <div class="fld"><span>PLANNED / DUE_DATE</span><span>IDX</span></div><div class="fld"><span>RESULT</span><span>3 исхода</span></div>
+          <div class="fld"><span>NEW_PERIOD_MONTHS</span><span></span></div><div class="fld"><span>CLOSED_BY / AT</span><span></span></div></div>
+        <div class="tblbox" style="flex:1"><div class="nm">DOC_TAGS · DOC_LINKS</div>
+          <div class="fld"><span>DOCUMENT_ID + TAG_ID</span><span>PK</span></div>
+          <div class="fld"><span>SOURCE_ID + TARGET_ID</span><span>PK</span></div>
+          <div class="fld"><span>LINK_TYPE</span><span>4 вида</span></div>
+          <div class="fld"><span>заменяет / дополняет /</span><span></span></div>
+          <div class="fld"><span>см. также</span><span></span></div></div>
+      </div>
+    </div>
+
+    <div class="col" style="flex:1.08">
+      <div class="note" style="font-weight:700; color:#1e5aa8; text-transform:uppercase; letter-spacing:.8px; font-size:11px">Служебные</div>
+      <div class="tblbox"><div class="nm">AUDIT_LOG</div>
+        <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>USER_ID · ACTION</span><span>IDX</span></div>
+        <div class="fld"><span>ENTITY + ENTITY_ID</span><span></span></div><div class="fld"><span>DOCUMENT_ID</span><span>IDX</span></div>
+        <div class="fld"><span>PAYLOAD (JSON)</span><span></span></div><div class="fld"><span>REQUEST_ID</span><span>трассировка</span></div></div>
+      <div class="tblbox"><div class="nm">SEARCH_TOKENS</div>
+        <div class="fld pk"><span>DOCUMENT_ID + TOKEN</span><span>PK</span></div>
+        <div class="fld"><span>TOKEN</span><span>IDX</span></div><div class="fld"><span>WEIGHT 1…4</span><span></span></div></div>
+      <div class="tblbox"><div class="nm">SYNC_DELETIONS</div>
+        <div class="fld pk"><span>ENTITY + ENTITY_ID</span><span>PK</span></div><div class="fld"><span>DELETED_AT</span><span></span></div></div>
+      <div class="tblbox"><div class="nm">SCHEMA_MIGRATIONS</div>
+        <div class="fld pk"><span>VERSION</span><span>PK</span></div><div class="fld"><span>CHECKSUM · APPLIED_AT</span><span></span></div></div>
+
+      <div class="note" style="font-weight:700; color:#1e5aa8; text-transform:uppercase; letter-spacing:.8px; font-size:11px; margin-top:6px">users.fdb</div>
+      <div class="tblbox"><div class="nm">USERS</div>
+        <div class="fld pk"><span>ID</span><span>PK</span></div><div class="fld"><span>USERNAME</span><span>UQ</span></div>
+        <div class="fld"><span>PASSWORD (bcrypt)</span><span></span></div><div class="fld"><span>ROLE</span><span>6 ролей</span></div>
+        <div class="fld"><span>TOKEN_VERSION</span><span>отзыв</span></div><div class="fld"><span>IS_ACTIVE / LOCKED_UNTIL</span><span></span></div></div>
+      <div class="tblbox"><div class="nm">ROLE_PERMISSIONS · USER_ALLOWED_*</div>
+        <div class="fld"><span>ROLE + PERMISSION</span><span>PK</span></div>
+        <div class="fld"><span>USER_ID + SECTION_ID</span><span>PK</span></div>
+        <div class="fld"><span>REFRESH_TOKENS · jti</span><span>сессии</span></div></div>
+    </div>
+  </div>
+
+  <div class="note" style="margin-top:14px; border-top:1px dashed #c9d3e0; padding-top:9px">
+    Связи: <b>DIVISIONS 1→N DOCUMENTS</b> · <b>SECTIONS 1→N DOCUMENTS</b> · <b>DOCUMENTS 1→N DOC_VERSIONS</b> ·
+    <b>DOCUMENTS 1→N DOC_FILES</b> · <b>DOCUMENTS 1→N DOC_REVIEWS</b> · <b>DOCUMENTS N↔N TAGS</b> ·
+    <b>DOCUMENTS N↔N DOCUMENTS</b> (DOC_LINKS). Инвариант: у документа не более одной версии с IS_CURRENT = 1.
+  </div>
+</section>
+
+<!-- ============ 4. КОНВЕЙЕР ОБРАБОТКИ ЗАПРОСА ============ -->
+<section class="sheet">
+  <div class="head">
+    <h1><span class="num">СХЕМА 3</span>Конвейер обработки запроса</h1>
+    <div class="sub">Порядок middleware фиксирован. Группы 4–6 применяются ко всем запросам независимо от роута — «забыть гард в новом эндпоинте» невозможно.</div>
+  </div>
+
+  <div class="row" style="gap:26px; align-items:flex-start">
+    <div class="col" style="width:50%; gap:14px">
+      <div class="grp">
+        <div class="lbl">Подготовка · без аутентификации</div>
+        <div class="col" style="gap:7px">
+          <div class="step"><div class="n">1</div><div class="tx"><b>trust proxy</b> <i>— корректный IP за прокси (при KEEPER_TRUST_PROXY=1)</i></div></div>
+          <div class="step"><div class="n">2</div><div class="tx"><b>requestId</b> <i>— X-Request-Id в запрос, ответ и логи</i></div></div>
+          <div class="step"><div class="n">3</div><div class="tx"><b>pino-http</b> <i>— структурный лог: метод, путь, статус, длительность</i></div></div>
+          <div class="step"><div class="n">4</div><div class="tx"><b>Фильтр адреса источника</b> <i>— ALLOWED_CLIENTS (CIDR), иначе 403</i></div></div>
+          <div class="step"><div class="n">5</div><div class="tx"><b>Защитные заголовки и CORS</b> <i>— CSP, X-Frame-Options, nosniff, HSTS, allowlist origin</i></div></div>
+          <div class="step"><div class="n">6</div><div class="tx"><b>Лимиты тела</b> <i>— JSON 1 МБ; файловые маршруты — FILES_MAX_SIZE</i></div></div>
+          <div class="step"><div class="n">7</div><div class="tx"><b>Статика dist/</b> <i>— JS, CSS, шрифты, иконки до аутентификации</i></div></div>
+        </div>
+      </div>
+
+      <div class="grp amber">
+        <div class="lbl">Аутентификация и контекст</div>
+        <div class="col" style="gap:7px">
+          <div class="step"><div class="n">8</div><div class="tx"><b>authMiddleware</b> <i>— подпись, exp, загрузка пользователя, сверка IS_ACTIVE и TOKEN_VERSION</i></div></div>
+          <div class="step"><div class="n">9</div><div class="tx"><b>scopeMiddleware</b> <i>— пересечение ограничений; скоуп в AsyncLocalStorage (fail-closed)</i></div></div>
+        </div>
+      </div>
+
+      <div class="grp green">
+        <div class="lbl">Глобальные гарды · слой 1–4</div>
+        <div class="col" style="gap:7px">
+          <div class="step"><div class="n">10</div><div class="tx"><b>requireAuth</b> <i>— для всего /api/*, кроме /auth/login и /auth/refresh</i></div></div>
+          <div class="step"><div class="n">11</div><div class="tx"><b>blockReadOnlyWrites</b> <i>— роль observer: любой не-GET → 403 READ_ONLY_MODE</i></div></div>
+          <div class="step"><div class="n">12</div><div class="tx"><b>blockUntilPasswordChanged</b> <i>— временный пароль: доступ только к смене пароля</i></div></div>
+          <div class="step"><div class="n">13</div><div class="tx"><b>blockInactiveUser</b> <i>— IS_ACTIVE = 0 → отказ на любом шаге</i></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col" style="width:50%; gap:14px">
+      <div class="grp red">
+        <div class="lbl">Обработка · слой 5–8</div>
+        <div class="col" style="gap:7px">
+          <div class="step"><div class="n">14</div><div class="tx"><b>auditWrites</b> <i>— фиксация изменяющего запроса после успеха</i></div></div>
+          <div class="step"><div class="n">15</div><div class="tx"><b>Роутер ресурса</b> <i>— zod-валидация → requirePermission → проверка объекта → SQL через маппер колонок</i></div></div>
+          <div class="step"><div class="n">16</div><div class="tx"><b>notFoundApi</b> <i>— неизвестный /api/* → 404 JSON, а не index.html</i></div></div>
+          <div class="step"><div class="n">17</div><div class="tx"><b>SPA-fallback</b> <i>— неизвестный GET вне /api → index.html</i></div></div>
+          <div class="step"><div class="n">18</div><div class="tx"><b>errorHandler</b> <i>— единый формат ошибки, код, requestId; подробности только в лог</i></div></div>
+        </div>
+      </div>
+
+      <div class="band" style="height:auto">
+        <div class="title">Восемь слоёв доступа к данным</div>
+        <table class="tbl">
+          <tr><th style="width:200px">Слой</th><th>Где проверяется</th></tr>
+          <tr><td>1 · Аутентификация</td><td>authMiddleware</td></tr>
+          <tr><td>2 · Активность</td><td>authMiddleware</td></tr>
+          <tr><td>3 · Смена пароля</td><td>blockUntilPasswordChanged</td></tr>
+          <tr><td>4 · Только чтение</td><td>blockReadOnlyWrites</td></tr>
+          <tr><td>5 · Право роли</td><td>requirePermission (в роуте)</td></tr>
+          <tr><td>6 · Скоуп</td><td>scopeWhere + canAccessDocument</td></tr>
+          <tr><td>7 · Целостность объекта</td><td>проверка в роуте</td></tr>
+          <tr><td>8 · Состояние объекта</td><td>lifecycle.js (правила переходов)</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. СЛОИ FSD ============ -->
+<section class="sheet">
+  <div class="head">
+    <h1><span class="num">СХЕМА 5</span>Слои клиентской части (Feature-Sliced Design)</h1>
+    <div class="sub">Зависимости направлены только вниз. Границы проверяются линтером (eslint-plugin-boundaries) и запретом глубоких импортов.</div>
+  </div>
+
+  <div class="col" style="gap:0; width:1340px">
+    <div class="layer c0">
+      <div class="l">app<small>запуск, провайдеры, роутер, глобальные стили</small></div>
+      <div class="r">Знает про страницы и маршруты · не знает о внутренностях виджетов</div>
+    </div>
+    <div class="flow" style="height:26px"><span class="arrow">▼</span></div>
+    <div class="layer">
+      <div class="l">pages<small>склейка под маршрут: DynamicModuleLoader + компоновка</small></div>
+      <div class="r">Только композиция · никакой бизнес-логики, которую можно переиспользовать</div>
+    </div>
+    <div class="flow" style="height:26px"><span class="arrow">▼</span></div>
+    <div class="layer">
+      <div class="l">widgets<small>DocumentsRegistry · DocumentHeader · VersionsPanel · ReviewQueue · RolePermissionMatrix</small></div>
+      <div class="r">Компоновка сущностей и фич · не знает про конкретный маршрут</div>
+    </div>
+    <div class="flow" style="height:26px"><span class="arrow">▼</span></div>
+    <div class="layer">
+      <div class="l">features<small>Auth · DocumentForm · UploadVersion · ApproveVersion · ScheduleReview · ExportRegistry</small></div>
+      <div class="r">Действие пользователя · не импортирует другие фичи · права приходят пропсами</div>
+    </div>
+    <div class="flow" style="height:26px"><span class="arrow">▼</span></div>
+    <div class="layer">
+      <div class="l">entities<small>Document · DocumentVersion · Attachment · Review · Reference · User</small></div>
+      <div class="r">Тип + API + отображение сущности · api / model / ui / lib · не знает про модалки и действия</div>
+    </div>
+    <div class="flow" style="height:26px"><span class="arrow">▼</span></div>
+    <div class="layer c1">
+      <div class="l">shared<small>UI-kit (37) · хуки · RTK Query клиент · кэш · токены и темы · i18n</small></div>
+      <div class="r">Доменно-нейтральное ядро: не знает слов «документ», «пересмотр», «версия»</div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:22px; gap:16px">
+    <div class="box" style="flex:1"><div class="t">Запрещено линтером</div><div class="d">импорт «вверх» по слоям · глубокий импорт мимо index.ts · циклы · импорт из <span class="mono">app</span> внутри <span class="mono">shared</span></div></div>
+    <div class="box" style="flex:1"><div class="t">Public API слайса</div><div class="d">index.ts — единственная дверь. Явный список экспортов, без <span class="mono">export *</span> из внутренних модулей</div></div>
+    <div class="box" style="flex:1"><div class="t">Сегменты слайса</div><div class="d">api — только HTTP · model — данные и правила · ui — отображение · lib — чистые функции с тестами</div></div>
+  </div>
+</section>
+
+</body>
+</html>
+
+
+

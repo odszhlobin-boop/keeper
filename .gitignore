@@ -4,3 +4,7 @@ dist/
 server/.env
 *.log
 .tmp/
+
+# собранные документы — собираются из исходников (см. docs/README.md)
+docs/**/*.pdf
+docs/**/*.docx
