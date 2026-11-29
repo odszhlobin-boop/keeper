@@ -35,7 +35,13 @@ const SELECT_BASE = `
            WHERE F.DOCUMENT_ID = D.ID AND F.IS_DELETED = 0) AS FILES_COUNT,
          (SELECT FIRST 1 F.ID FROM DOC_FILES F
            WHERE F.DOCUMENT_ID = D.ID AND F.IS_DELETED = 0
-           ORDER BY CASE F.KIND WHEN 'MAIN' THEN 0 WHEN 'VALIDITY' THEN 2 ELSE 1 END, F.ID) AS MAIN_FILE_ID
+           ORDER BY CASE F.KIND WHEN 'MAIN' THEN 0 WHEN 'VALIDITY' THEN 2 ELSE 1 END, F.ID) AS MAIN_FILE_ID,
+         (SELECT FIRST 1 F.ORIGINAL_NAME FROM DOC_FILES F
+           WHERE F.DOCUMENT_ID = D.ID AND F.IS_DELETED = 0
+           ORDER BY CASE F.KIND WHEN 'MAIN' THEN 0 WHEN 'VALIDITY' THEN 2 ELSE 1 END, F.ID) AS MAIN_FILE_NAME,
+         (SELECT FIRST 1 F.MIME FROM DOC_FILES F
+           WHERE F.DOCUMENT_ID = D.ID AND F.IS_DELETED = 0
+           ORDER BY CASE F.KIND WHEN 'MAIN' THEN 0 WHEN 'VALIDITY' THEN 2 ELSE 1 END, F.ID) AS MAIN_FILE_MIME
     FROM DOCUMENTS D
     LEFT JOIN SECTIONS S ON S.ID = D.SECTION_ID`;
 
@@ -95,6 +101,8 @@ function toListItem(row) {
     validityDays: validity.days,
     filesCount: row.files_count == null ? 0 : Number(row.files_count),
     mainFileId: row.main_file_id == null ? null : Number(row.main_file_id),
+    mainFileName: row.main_file_name || null,
+    mainFileMime: row.main_file_mime || null,
     rowVersion: Number(row.row_version),
     isDeleted: Number(row.is_deleted) === 1,
     updatedAt: toTimestamp(row.updated_at),

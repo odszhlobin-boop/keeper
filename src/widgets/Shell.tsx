@@ -24,9 +24,37 @@ export function Shell() {
   const navigate = useNavigate();
   const location = useLocation();
   const { data: summary } = useGetSummaryQuery();
+  const [serverDown, setServerDown] = useState(false);
 
   // «Документы» — это и картотека, и карточка документа: подсвечиваем оба
   const documentsActive = location.pathname === '/' || location.pathname.startsWith('/documents');
+
+  // Живость сервера проверяем сами: при обрыве показываем полосу и работаем
+  // на сохранённых данных (их отдаёт сервис-воркер)
+  useEffect(() => {
+    let stopped = false;
+    const ping = async () => {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 4000);
+      try {
+        const response = await fetch(`${import.meta.env.BASE_URL}healthz`, {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!stopped) setServerDown(!response.ok);
+      } catch {
+        if (!stopped) setServerDown(true);
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    };
+    void ping();
+    const timer = window.setInterval(() => void ping(), 15000);
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   const reviewCount = summary ? summary.validity.expired + summary.validity.expiring : 0;
 
@@ -103,6 +131,13 @@ export function Shell() {
       </header>
 
       {active ? <div className="admin-strip" /> : null}
+
+      {serverDown ? (
+        <div className="offline-strip" role="status" aria-live="polite">
+          <b>Нет связи с сервером.</b>
+          <span>Показаны сохранённые данные. Изменения станут доступны после восстановления связи.</span>
+        </div>
+      ) : null}
 
       <main className="layout">
         <Outlet />

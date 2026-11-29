@@ -1,8 +1,8 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
-  apiBase, useGetValidityQueueQuery, useSetValidityMutation,
+  useGetValidityQueueQuery, useSetValidityMutation,
   type DocumentListItem,
 } from '../shared/api';
 import { Button, EmptyState, Field, Input, Modal, SkeletonRows, ValidityDays, ValidityStamp } from '../shared/ui';
@@ -27,21 +27,14 @@ export function ValidityPage() {
   const items = data ? data[bucket] : [];
   const counts = data?.counts;
 
-  // файл открывается во встроенном просмотрщике: имя и тип берём из карточки
-  const openCard = async (documentId: number, mainFileId: number) => {
-    try {
-      const response = await fetch(`${apiBase}/documents/${documentId}`);
-      if (!response.ok) throw new Error('карточка недоступна');
-      const card = await response.json();
-      const file = (card.files || []).find((entry: { id: number }) => entry.id === mainFileId);
-      setViewer({
-        id: mainFileId,
-        name: file?.originalName || card.regNumber || 'Документ',
-        mime: file?.mime || null,
-      });
-    } catch {
-      toast('Не удалось открыть файл', 'error');
-    }
+  // файл открывается во встроенном просмотрщике; имя и тип приходят в списке
+  const openCard = (item: DocumentListItem) => {
+    if (!item.mainFileId) return;
+    setViewer({
+      id: item.mainFileId,
+      name: item.mainFileName || `${item.regNumber}.pdf`,
+      mime: item.mainFileMime,
+    });
   };
 
   return (
@@ -115,7 +108,7 @@ export function ValidityPage() {
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>
                         {item.mainFileId ? (
-                          <Button size="s" onClick={() => void openCard(item.id, item.mainFileId as number)}>Открыть</Button>
+                          <Button size="s" onClick={() => openCard(item)}>Открыть</Button>
                         ) : null}
                         {active ? (
                           <Button size="s" variant="primary" onClick={() => setTarget(item)}>Продлить</Button>

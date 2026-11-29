@@ -72,6 +72,8 @@ export interface DocumentListItem {
   validityDays: number | null;
   filesCount: number;
   mainFileId: number | null;
+  mainFileName: string | null;
+  mainFileMime: string | null;
   rowVersion: number;
   isDeleted: boolean;
   updatedAt: string | null;

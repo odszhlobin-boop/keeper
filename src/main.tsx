@@ -9,6 +9,16 @@ import './assets/fonts/fonts.css';
 import './shared/styles.css';
 import './shared/hybrid.css';
 
+// Приложение должно открываться и без сервера: оболочку, данные и открытые
+// файлы держит сервис-воркер (public/sw.js).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`)
+      .catch((error) => console.warn('[sw] регистрация не удалась:', error));
+  });
+}
+
 const container = document.getElementById('root');
 if (!container) throw new Error('Не найден контейнер #root');
 

@@ -234,6 +234,21 @@ a:hover { text-decoration: underline; }
 }
 .admin-strip { height: 2px; background: var(--grey-6); }
 
+/* полоса «нет связи»: приложение продолжает работать на сохранённых данных */
+.offline-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  padding: 9px 24px;
+  background: var(--colorStatusWarningBackground1);
+  border-bottom: 1px solid var(--colorStatusWarningBorder1);
+  color: var(--colorStatusWarningForeground1);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.offline-strip b { font-weight: 600; }
+
 /* компактная кнопка шапки — контурная пилюля */
 .header-actions .btn {
   height: 32px;

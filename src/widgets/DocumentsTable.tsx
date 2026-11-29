@@ -9,7 +9,7 @@ interface DocumentsTableProps {
   sort?: string;
   order?: 'asc' | 'desc';
   onSort: (field: string) => void;
-  onOpenFile: (documentId: number, mainFileId: number) => void;
+  onOpenFile: (file: ViewerFile) => void;
 }
 
 const COLUMNS: Array<{ key: string; label: string; sortable?: boolean }> = [
@@ -102,7 +102,11 @@ export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: Docum
                   title="Открыть документ"
                   onClick={(event) => {
                     event.stopPropagation();
-                    onOpenFile(item.id, item.mainFileId as number);
+                    onOpenFile({
+                      id: item.mainFileId as number,
+                      name: item.mainFileName || `${item.regNumber}.pdf`,
+                      mime: item.mainFileMime,
+                    });
                   }}
                 >
                   Открыть

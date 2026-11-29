@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
-  apiBase, useGetBundleQuery, useGetDocumentsQuery, useGetSummaryQuery,
+  useGetBundleQuery, useGetDocumentsQuery, useGetSummaryQuery,
   type SectionNode,
 } from '../shared/api';
 import { Button, Chip, EmptyState, Input, Pagination, SkeletonRows } from '../shared/ui';
-import { toast } from '../shared/lib';
 import { SectionTree } from '../widgets/SectionTree';
 import { DocumentsTable } from '../widgets/DocumentsTable';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
@@ -70,24 +69,6 @@ export function DocumentsPage() {
 
   const items = data?.items || [];
   const total = data?.total || 0;
-
-  // «Открыть» в реестре показывает файл во встроенном просмотрщике, а не в новой вкладке:
-  // имя и тип файла берём из карточки, чтобы вьюер понял формат
-  const openMainFile = async (documentId: number, mainFileId: number) => {
-    try {
-      const response = await fetch(`${apiBase}/documents/${documentId}`);
-      if (!response.ok) throw new Error('карточка недоступна');
-      const card = await response.json();
-      const file = (card.files || []).find((item: { id: number }) => item.id === mainFileId);
-      setViewer({
-        id: mainFileId,
-        name: file?.originalName || card.regNumber || 'Документ',
-        mime: file?.mime || null,
-      });
-    } catch {
-      toast('Не удалось открыть файл', 'error');
-    }
-  };
 
   return (
     <>
@@ -164,7 +145,7 @@ export function DocumentsPage() {
               items={items}
               sort={sort}
               order={order}
-              onOpenFile={(documentId, mainFileId) => void openMainFile(documentId, mainFileId)}
+              onOpenFile={setViewer}
               onSort={(field) => update({
                 sort: field,
                 order: sort === field && order === 'asc' ? 'desc' : 'asc',
