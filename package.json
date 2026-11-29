@@ -12,6 +12,7 @@
         "typecheck": "tsc --noEmit",
         "admin:reset": "node server/scripts/reset-admin-password.js",
         "import:docs": "node server/scripts/import-documents.js",
+        "import:stp": "node server/scripts/import-stp-text.js",
         "demo": "concurrently -k -n api,web -c cyan,magenta \"node tools/demo-api.js\" \"vite --port 3000 --host 127.0.0.1\"",
         "demo:data": "node tools/make-demo-data.js",
         "extract:text": "node server/scripts/extract-text.js",
