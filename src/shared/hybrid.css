@@ -324,9 +324,10 @@ a:hover { text-decoration: underline; }
   align-items: center;
   height: 100%;
   width: max-content;
-  transform: translateX(-50%);
-  animation: tree-marquee 7s linear infinite;
+  transform: translateX(0);
+  animation: tree-marquee var(--marquee-duration, 20s) linear infinite;
   animation-play-state: paused;
+  will-change: transform;
 }
 .tree-node__marquee-inner span { display: block; padding-right: 22px; white-space: nowrap; }
 /* бегущая строка — только когда название не влезает и только при наведении */
@@ -334,8 +335,8 @@ a:hover { text-decoration: underline; }
 .tree-node__name--overflow:hover .tree-node__marquee { opacity: 1; }
 .tree-node__name--overflow:hover .tree-node__marquee-inner { animation-play-state: running; }
 @keyframes tree-marquee {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .tree-node__marquee { display: none; }

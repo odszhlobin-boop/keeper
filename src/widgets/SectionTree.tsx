@@ -11,23 +11,36 @@ interface SectionTreeProps {
 
 /** Сколько раз повторить название в бегущей строке (как в референсе). */
 const MARQUEE_REPEAT = 6;
+/** Скорость бегущей строки, px/с. Медленно и одинаково для всех пунктов. */
+const MARQUEE_SPEED = 42;
+/** Отступ между повторами — должен совпадать с padding-right в CSS. */
+const MARQUEE_GAP = 22;
 
 /**
  * Название раздела: подпись и слой бегущей строки.
  * Строка включается только если название не влезает: короткие остаются статичными.
- * При наведении подпись гаснет, повторённое название едет вправо.
+ * При наведении подпись гаснет, повторённое название едет влево.
  */
 function MarqueeName({ text }: { text: string }) {
   const labelRef = useRef<HTMLSpanElement>(null);
   const [overflow, setOverflow] = useState(false);
+  const [duration, setDuration] = useState(20);
 
   useEffect(() => {
     const element = labelRef.current;
     if (!element) return undefined;
 
-    const measure = () => setOverflow(element.scrollWidth > element.clientWidth + 2);
-    measure();
+    const measure = () => {
+      const width = element.scrollWidth;
+      const fits = width <= element.clientWidth + 2;
+      setOverflow(!fits);
+      if (fits) return;
+      // лента = 6 копий, сдвиг на половину = 3 копии; длительность считаем от длины названия
+      const distance = (width + MARQUEE_GAP) * (MARQUEE_REPEAT / 2);
+      setDuration(Math.max(6, Math.round((distance / MARQUEE_SPEED) * 10) / 10));
+    };
 
+    measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
@@ -38,7 +51,10 @@ function MarqueeName({ text }: { text: string }) {
       <span className="tree-node__label" ref={labelRef}>{text}</span>
       {overflow ? (
         <span className="tree-node__marquee" aria-hidden="true">
-          <span className="tree-node__marquee-inner">
+          <span
+            className="tree-node__marquee-inner"
+            style={{ '--marquee-duration': `${duration}s` } as React.CSSProperties}
+          >
             {Array.from({ length: MARQUEE_REPEAT }).map((_, index) => (
               <span key={index}>{text}</span>
             ))}
