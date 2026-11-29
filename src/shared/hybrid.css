@@ -199,9 +199,10 @@ a:hover { text-decoration: underline; }
   height: 18px;
   padding: 0 6px;
   border-radius: 9999px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-line);
-  color: var(--accent-text);
+  /* уведомление о сроках — красное: требует внимания, а не информирует */
+  background: var(--colorStatusDangerForeground1);
+  border: 1px solid var(--colorStatusDangerForeground1);
+  color: #fff;
   font-size: 11px;
   font-weight: 600;
   line-height: 16px;
