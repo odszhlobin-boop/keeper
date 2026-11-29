@@ -1,0 +1,135 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAdmin } from '../app/admin';
+import { useGetSummaryQuery } from '../shared/api';
+import { Button, Field, Modal, PasswordInput } from '../shared/ui';
+import { toast } from '../shared/lib';
+
+/** Иконка в стиле Fluent: контур 16 px, скругления 1.5. */
+function LockIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M5.5 7V5.25a2.5 2.5 0 0 1 5 0V7" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function Shell() {
+  const { active, busy, elevate, drop } = useAdmin();
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [search, setSearch] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+  const { data: summary } = useGetSummaryQuery();
+
+  const reviewCount = summary ? summary.validity.expired + summary.validity.expiring : 0;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTyping = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+      if (event.key === '/' && !isTyping) {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const submitLogin = async () => {
+    try {
+      await elevate(password);
+      setPassword('');
+      setLoginOpen(false);
+    } catch (error) {
+      const message = (error as { data?: { error?: string } })?.data?.error || 'Неверный пароль';
+      toast(message, 'error');
+    }
+  };
+
+  return (
+    <div className="app">
+      <header className="app-header">
+        <Link to="/" className="wordmark" style={{ color: 'inherit', textDecoration: 'none' }}>
+          KEEPER <small>оперативная документация</small>
+        </Link>
+
+        <nav className="header-nav">
+          <NavLink to="/" end>Документы</NavLink>
+          <NavLink to="/validity">
+            Сроки действия
+            {reviewCount > 0 ? (
+              <span className="nav-badge" title={`Требуют внимания: ${reviewCount}`}>{reviewCount}</span>
+            ) : null}
+          </NavLink>
+          {active ? <NavLink to="/trash">Корзина</NavLink> : null}
+          {active ? <NavLink to="/admin/reference">Справочники</NavLink> : null}
+        </nav>
+
+        <div className="header-search">
+          <input
+            ref={searchRef}
+            className="input"
+            placeholder="Поиск по номеру, названию, тегам…  /"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                const value = search.trim();
+                navigate(value ? `/?q=${encodeURIComponent(value)}` : '/');
+              }
+            }}
+          />
+        </div>
+
+        <div className="header-actions">
+          {active ? <span className="admin-badge">Админ-режим</span> : null}
+          {active ? (
+            <Button size="s" onClick={() => void drop()} loading={busy}>Выключить</Button>
+          ) : (
+            <Button size="s" onClick={() => setLoginOpen(true)}>
+              <LockIcon />
+              Админ
+            </Button>
+          )}
+        </div>
+      </header>
+
+      {active ? <div className="admin-strip" /> : null}
+
+      <main className="layout">
+        <Outlet />
+      </main>
+
+      <Modal
+        open={loginOpen}
+        title="Режим администратора"
+        onClose={() => setLoginOpen(false)}
+        footer={(
+          <>
+            <Button onClick={() => setLoginOpen(false)}>Отмена</Button>
+            <Button variant="primary" loading={busy} onClick={() => void submitLogin()}>Включить</Button>
+          </>
+        )}
+      >
+        <p className="modal__text">
+          Введите пароль администратора. Режим действует до выключения или до конца сессии браузера.
+        </p>
+        <Field label="Пароль" htmlFor="admin-password">
+          <PasswordInput
+            id="admin-password"
+            autoFocus
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') void submitLogin();
+            }}
+          />
+        </Field>
+      </Modal>
+    </div>
+  );
+}

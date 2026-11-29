@@ -1,0 +1,50 @@
+{
+    "name": "keeper",
+    "version": "1.0.0",
+    "private": true,
+    "description": "KEEPER - картотека технической документации",
+    "scripts": {
+        "dev": "concurrently -n api,web -c blue,green \"node server/index.js\" \"vite\"",
+        "dev:api": "node server/index.js",
+        "dev:web": "vite",
+        "build": "tsc --noEmit && vite build",
+        "start": "node server/index.js",
+        "typecheck": "tsc --noEmit",
+        "admin:reset": "node server/scripts/reset-admin-password.js",
+        "import:docs": "node server/scripts/import-documents.js",
+        "demo": "concurrently -k -n api,web -c cyan,magenta \"node tools/demo-api.js\" \"vite --port 3000 --host 127.0.0.1\"",
+        "demo:data": "node tools/make-demo-data.js",
+        "extract:text": "node server/scripts/extract-text.js",
+        "db:create": "node server/scripts/create-database.js",
+        "verify:deploy": "node server/scripts/verify-deployment.js"
+    },
+    "dependencies": {
+        "@reduxjs/toolkit": "^2.2.7",
+        "bcryptjs": "^2.4.3",
+        "dotenv": "^16.4.5",
+        "exceljs": "^4.4.0",
+        "express": "^4.19.2",
+        "express-rate-limit": "^7.4.0",
+        "jsonwebtoken": "^9.0.2",
+        "multer": "^1.4.5-lts.1",
+        "node-firebird": "^2.21.0",
+        "pdfjs-dist": "^6.5.438",
+        "react": "^18.3.1",
+        "react-dom": "^18.3.1",
+        "react-redux": "^9.1.2",
+        "react-router-dom": "^6.26.2",
+        "unpdf": "^2.2.2"
+    },
+    "devDependencies": {
+        "@types/node": "^20.14.0",
+        "@types/react": "^18.3.5",
+        "@types/react-dom": "^18.3.0",
+        "@vitejs/plugin-react": "^4.3.1",
+        "concurrently": "^8.2.2",
+        "typescript": "^5.5.4",
+        "vite": "^5.4.0"
+    },
+    "engines": {
+        "node": ">=18"
+    }
+}
