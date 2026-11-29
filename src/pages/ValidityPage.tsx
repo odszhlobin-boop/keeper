@@ -8,6 +8,7 @@ import {
 import { Button, EmptyState, Field, Input, Modal, SkeletonRows, ValidityDays, ValidityStamp } from '../shared/ui';
 import { formatDate, toast } from '../shared/lib';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
+import { ArrowButton } from '../shared/ArrowButton';
 
 type Bucket = 'expired' | 'expiring' | 'upcoming';
 
@@ -108,7 +109,7 @@ export function ValidityPage() {
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>
                         {item.mainFileId ? (
-                          <Button size="s" onClick={() => openCard(item)}>Открыть</Button>
+                          <ArrowButton size="s" text="Открыть" onClick={() => openCard(item)} />
                         ) : null}
                         {active ? (
                           <Button size="s" variant="primary" onClick={() => setTarget(item)}>Продлить</Button>

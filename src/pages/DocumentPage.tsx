@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -13,6 +13,7 @@ import {
 import { formatBytes, formatDate, formatDateTime, toast } from '../shared/lib';
 import { DocumentForm } from './DocumentForm';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
+import { ArrowButton } from '../shared/ArrowButton';
 
 type TabKey = 'files' | 'text' | 'history';
 
@@ -219,7 +220,7 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
               </div>
             </div>
             <div className="file-row__actions">
-              <Button size="s" variant="primary" onClick={() => onOpen({ id: file.id, name: file.originalName, mime: file.mime })}>Открыть</Button>
+              <ArrowButton size="s" text="Открыть" onClick={() => onOpen({ id: file.id, name: file.originalName, mime: file.mime })} />
               <Button size="s" onClick={() => downloadFile(file.id, file.originalName)}>Скачать</Button>
               {active ? (
                 <Button

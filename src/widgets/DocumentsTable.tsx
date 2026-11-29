@@ -1,6 +1,7 @@
-import { useNavigate } from 'react-router-dom';
+﻿import { useNavigate } from 'react-router-dom';
 import { type DocumentListItem } from '../shared/api';
 import { ValidityDays, ValidityStamp } from '../shared/ui';
+import { ArrowButton } from '../shared/ArrowButton';
 import { formatDate, toast } from '../shared/lib';
 import type { ViewerFile } from './FileViewer';
 
@@ -96,9 +97,9 @@ export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: Docum
 
             <td>
               {item.mainFileId ? (
-                <button
-                  type="button"
-                  className="btn btn--s btn--subtle"
+                <ArrowButton
+                  size="s"
+                  text="Открыть"
                   title="Открыть документ"
                   onClick={(event) => {
                     event.stopPropagation();
@@ -108,9 +109,7 @@ export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: Docum
                       mime: item.mainFileMime,
                     });
                   }}
-                >
-                  Открыть
-                </button>
+                />
               ) : (
                 <span className="muted" style={{ fontSize: 12 }}>нет файла</span>
               )}

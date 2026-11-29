@@ -352,6 +352,63 @@ a:hover { text-decoration: underline; }
 }
 
 /* ---------------------------------------------------------------- кнопки */
+/* «Открыть» с подъезжающей стрелкой: заливка слева, подпись уезжает вправо */
+.arrow-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  height: 34px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--grey-6);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--fontFamilyBase);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--durationFast) var(--curveEasyEase),
+    background var(--durationFast) var(--curveEasyEase);
+}
+.arrow-btn--s { height: 30px; padding: 0 14px; font-size: 13px; }
+.arrow-btn:hover:not(:disabled) { border-color: var(--grey-6); background: var(--surface); }
+.arrow-btn:disabled { border-color: var(--line-strong); color: var(--grey-56); cursor: not-allowed; }
+
+.arrow-btn__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--grey-6);
+  color: #fff;
+  transform: translateX(-100%);
+  transition: transform var(--durationSlow) var(--curveEasyEase);
+}
+.arrow-btn__label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--durationSlow) var(--curveEasyEase);
+}
+.arrow-btn__ghost { visibility: hidden; }
+.arrow-btn:hover:not(:disabled) .arrow-btn__overlay { transform: translateX(0); }
+.arrow-btn:hover:not(:disabled) .arrow-btn__label { transform: translateX(100%); }
+.arrow-btn:focus-visible { outline: var(--focus); outline-offset: 2px; }
+/* с клавиатуры — то же поведение, что и при наведении */
+.arrow-btn:focus-visible .arrow-btn__overlay { transform: translateX(0); }
+.arrow-btn:focus-visible .arrow-btn__label { transform: translateX(100%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow-btn__overlay,
+  .arrow-btn__label { transition: none; }
+}
+
 .btn {
   height: 34px;
   padding: 0 14px;
