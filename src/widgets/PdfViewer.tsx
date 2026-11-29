@@ -58,8 +58,9 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
 
   const [pageCount, setPageCount] = useState(0);
   const [pageNo, setPageNo] = useState(1);
-  const [zoom, setZoom] = useState(1);
-  const [fit, setFit] = useState(true);
+  // по умолчанию открываем в 140 %: текст читается без «подгонки по ширине»
+  const [zoom, setZoom] = useState(1.4);
+  const [fit, setFit] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorText, setErrorText] = useState('');
 
