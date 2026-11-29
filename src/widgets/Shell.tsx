@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useGetSummaryQuery } from '../shared/api';
 import { Button, Field, Modal, PasswordInput } from '../shared/ui';
@@ -22,7 +22,11 @@ export function Shell() {
   const [search, setSearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const { data: summary } = useGetSummaryQuery();
+
+  // «Документы» — это и картотека, и карточка документа: подсвечиваем оба
+  const documentsActive = location.pathname === '/' || location.pathname.startsWith('/documents');
 
   const reviewCount = summary ? summary.validity.expired + summary.validity.expiring : 0;
 
@@ -58,7 +62,7 @@ export function Shell() {
         </Link>
 
         <nav className="header-nav">
-          <NavLink to="/" end>Документы</NavLink>
+          <Link to="/" aria-current={documentsActive ? 'page' : undefined}>Документы</Link>
           <NavLink to="/validity">
             Сроки действия
             {reviewCount > 0 ? (

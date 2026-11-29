@@ -98,7 +98,7 @@ const VALIDITY_TONE: Record<string, Tone> = {
   active: 'ok',
   expiring: 'warn',
   expired: 'danger',
-  perpetual: 'info',
+  perpetual: 'muted',
   cancelled: 'muted',
 };
 

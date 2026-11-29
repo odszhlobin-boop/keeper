@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import type { SectionNode } from '../shared/api';
 import { classNames } from '../shared/lib';
 
@@ -21,7 +21,7 @@ export function SectionTree({ nodes, selectedId, isAdmin, onSelect }: SectionTre
           className={classNames('tree-node', { 'tree-node--active': selectedId === null })}
           onClick={() => onSelect(null)}
         >
-          <span className="tree-node__dot" style={{ borderColor: 'var(--muted)' }} />
+          <span className="tree-node__dot" style={{ background: 'var(--muted)' }} />
           <span>Все документы</span>
           <span className="tree-node__count">{total}</span>
         </button>
@@ -77,7 +77,7 @@ function TreeNode({ node, level, selectedId, isAdmin, onSelect }: {
           title={node.description || undefined}
           onClick={() => onSelect(node)}
         >
-          <span className="tree-node__dot" style={{ borderColor: node.color || 'var(--muted)' }} />
+          <span className="tree-node__dot" style={{ background: node.color || 'var(--muted)' }} />
           <span className="tree-node__name">{node.name}</span>
           <span className="tree-node__count">{node.documentsCount || 0}</span>
         </button>

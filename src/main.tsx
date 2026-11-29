@@ -5,7 +5,9 @@ import { BrowserRouter } from 'react-router-dom';
 import { store } from './app/store';
 import { AdminProvider } from './app/admin';
 import { App } from './app/App';
+import './assets/fonts/fonts.css';
 import './shared/styles.css';
+import './shared/hybrid.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Не найден контейнер #root');
