@@ -364,6 +364,21 @@ html[data-skin='fluent'] .card__reg { color: #616161; }
 html[data-skin='fluent'] .meta-grid dt { font-size: 12px; font-weight: 600; color: #616161; }
 html[data-skin='fluent'] .meta-grid dd { color: #242424; }
 
+html[data-skin='fluent'] .text-summary {
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+html[data-skin='fluent'] .text-summary__title { font-size: 16px; font-weight: 600; color: #242424; }
+html[data-skin='fluent'] .text-summary__sub { font-size: 12px; color: #616161; }
+html[data-skin='fluent'] .text-preview {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  color: #242424;
+}
+
 html[data-skin='fluent'] .tabs { border-bottom: 1px solid #e0e0e0; }
 html[data-skin='fluent'] .tab { height: 40px; color: #616161; font-weight: 400; }
 html[data-skin='fluent'] .tab:hover { color: #0f6cbd; background: transparent; }

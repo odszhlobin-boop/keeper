@@ -828,7 +828,12 @@ a:hover { text-decoration: underline; }
 .viewer__frame { background: var(--paper); }
 
 /* ---------------------------------------------------------------- текстовый слой */
-.text-summary { border: 1px solid var(--line); border-radius: 12px; background: var(--grey-98); }
+.text-summary {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--grey-98);
+  padding: 14px 16px;
+}
 .text-preview {
   background: var(--grey-98);
   border: 1px solid var(--line);
