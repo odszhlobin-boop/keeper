@@ -1,4 +1,4 @@
-import {
+﻿import {
   createContext, useContext, useEffect, useMemo, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
   type SelectHTMLAttributes, type TextareaHTMLAttributes,
@@ -144,7 +144,7 @@ export function EmptyState({ title, description, action }: {
   );
 }
 
-export function SkeletonRows({ rows = 6, columns = 5 }: { rows?: number; columns?: number }) {
+export function SkeletonRows({ rows = 6, columns = 4 }: { rows?: number; columns?: number }) {
   return (
     <div className="skeleton-wrap" aria-busy="true" aria-live="polite">
       {Array.from({ length: rows }).map((_, rowIndex) => (

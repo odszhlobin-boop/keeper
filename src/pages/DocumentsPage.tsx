@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -38,7 +38,7 @@ export function DocumentsPage() {
   const sectionId = Number(searchParams.get('sectionId')) || null;
   const validity = searchParams.get('validity') || '';
   const page = Number(searchParams.get('_page')) || 1;
-  const sort = searchParams.get('sort') || 'validUntil';
+  const sort = searchParams.get('sort') || 'regNumber';
   const order = (searchParams.get('order') as 'asc' | 'desc') || 'asc';
 
   const { data: bundle } = useGetBundleQuery();

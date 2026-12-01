@@ -1,8 +1,8 @@
-﻿import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { type DocumentListItem } from '../shared/api';
-import { ValidityDays, ValidityStamp } from '../shared/ui';
+import { ValidityStamp } from '../shared/ui';
 import { ArrowButton } from '../shared/ArrowButton';
-import { formatDate, toast } from '../shared/lib';
+import { toast } from '../shared/lib';
 import type { ViewerFile } from './FileViewer';
 
 interface DocumentsTableProps {
@@ -16,8 +16,6 @@ interface DocumentsTableProps {
 const COLUMNS: Array<{ key: string; label: string; sortable?: boolean }> = [
   { key: 'regNumber', label: 'Рег. номер', sortable: true },
   { key: 'title', label: 'Наименование', sortable: true },
-  { key: 'section', label: 'Раздел' },
-  { key: 'validUntil', label: 'Действует до', sortable: true },
   { key: 'state', label: 'Состояние' },
   { key: 'files', label: 'Файлы' },
 ];
@@ -78,17 +76,6 @@ export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: Docum
                 ))}
                 {item.tags.length > 2 ? <span className="chip chip--static">+{item.tags.length - 2}</span> : null}
               </div>
-            </td>
-
-            <td className="muted" style={{ fontSize: 12.5 }}>
-              {item.section ? item.section.name : '—'}
-            </td>
-
-            <td>
-              <div className="mono" style={{ fontSize: 13 }}>
-                {item.validUntil ? formatDate(item.validUntil) : 'бессрочно'}
-              </div>
-              <ValidityDays state={item.validityState} days={item.validityDays} />
             </td>
 
             <td>
