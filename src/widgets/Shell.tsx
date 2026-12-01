@@ -122,6 +122,7 @@ export function Shell() {
           </NavLink>
           {active ? <NavLink to="/trash">Корзина</NavLink> : null}
           {active ? <NavLink to="/admin/reference">Справочники</NavLink> : null}
+          {active ? <NavLink to="/admin/settings">Настройки</NavLink> : null}
         </nav>
 
         <div className="header-search">
