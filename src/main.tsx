@@ -8,6 +8,7 @@ import { App } from './app/App';
 import './assets/fonts/fonts.css';
 import './shared/styles.css';
 import './shared/hybrid.css';
+import './shared/fluent.css';
 
 // Приложение должно открываться и без сервера: оболочку, данные и открытые
 // файлы держит сервис-воркер (public/sw.js).

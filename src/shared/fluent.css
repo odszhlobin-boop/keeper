@@ -1,0 +1,452 @@
+/* ============================================================================
+   KEEPER — скин «Microsoft / Fluent 2».
+
+   Включается атрибутом на <html>:  ?skin=fluent  (см. src/main.tsx).
+   Меняет только оформление: раскладка, экраны и поведение те же, что в
+   гибридной теме. Токены Fluent 2 (microsoft/fluentui v9): нейтрали, бренд
+   #0f6cbd, радиусы 4/8, тени shadow2…64, Segoe UI Variable.
+   ========================================================================== */
+
+html[data-skin='fluent'] {
+  /* ── нейтрали Fluent 2 ─────────────────────────────────────────────── */
+  --grey-2: #1a1a1a;
+  --grey-6: #242424;
+  --grey-14: #242424;
+  --grey-26: #424242;
+  --grey-38: #616161;
+  --grey-44: #707070;
+  --grey-56: #bdbdbd;
+  --grey-70: #c7c7c7;
+  --grey-78: #d1d1d1;
+  --grey-82: #e0e0e0;
+  --grey-88: #e0e0e0;
+  --grey-92: #ebebeb;
+  --grey-94: #f0f0f0;
+  --grey-96: #f5f5f5;
+  --grey-98: #fafafa;
+  --grey-100: #ffffff;
+
+  /* ── бренд ─────────────────────────────────────────────────────────── */
+  --brand-10: #0f548c;
+  --brand-20: #115ea3;
+  --brand-30: #0f6cbd;
+  --brand-40: #2886de;
+  --brand-50: #479ef5;
+  --brand-60: #62abf5;
+  --brand-160: #ebf3fc;
+  --brand-170: #e5f1fb;
+
+  --accent: #0f6cbd;
+  --accent-text: #0f6cbd;
+  --accent-soft: #ebf3fc;
+  --accent-line: #b4d6fa;
+
+  --field-border: #d1d1d1;
+  --field-border-hover: #bdbdbd;
+
+  /* ── статусы ───────────────────────────────────────────────────────── */
+  --colorStatusSuccessForeground1: #0e700e;
+  --colorStatusSuccessBackground1: #f1faf1;
+  --colorStatusSuccessBorder1: #9fd89f;
+  --colorStatusWarningForeground1: #bc4b09;
+  --colorStatusWarningBackground1: #fff9f5;
+  --colorStatusWarningBorder1: #fdcfb4;
+  --colorStatusDangerForeground1: #b10e1c;
+  --colorStatusDangerBackground1: #fdf3f4;
+  --colorStatusDangerBorder1: #eeacb2;
+  --colorStatusInfoForeground1: #0f6cbd;
+  --colorStatusInfoBackground1: #ebf3fc;
+  --colorStatusInfoBorder1: #b4d6fa;
+
+  /* ── радиусы и тени ────────────────────────────────────────────────── */
+  --borderRadiusSmall: 4px;
+  --borderRadiusMedium: 4px;
+  --borderRadiusLarge: 8px;
+  --borderRadiusXLarge: 8px;
+  --borderRadiusCircular: 9999px;
+
+  --shadow2: 0 0 2px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .14);
+  --shadow4: 0 0 2px rgba(0, 0, 0, .12), 0 2px 4px rgba(0, 0, 0, .14);
+  --shadow8: 0 0 2px rgba(0, 0, 0, .12), 0 4px 8px rgba(0, 0, 0, .14);
+  --shadow16: 0 0 2px rgba(0, 0, 0, .12), 0 8px 16px rgba(0, 0, 0, .14);
+  --shadow28: 0 0 8px rgba(0, 0, 0, .12), 0 14px 28px rgba(0, 0, 0, .14);
+  --shadow64: 0 0 8px rgba(0, 0, 0, .12), 0 32px 64px rgba(0, 0, 0, .14);
+  --shadow-float: var(--shadow8);
+  --shadow-overlay: var(--shadow64);
+  --shadow-segment: var(--shadow2);
+
+  /* ── типографика ───────────────────────────────────────────────────── */
+  --fontFamilyBase: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --fontFamilyDisplay: 'Segoe UI Variable Display', 'Segoe UI Semibold', 'Segoe UI', system-ui, sans-serif;
+  --fontFamilyMonospace: 'Cascadia Mono', 'Consolas', ui-monospace, monospace;
+
+  --fontSizeBase100: 10px;
+  --fontSizeBase200: 12px;
+  --fontSizeBase300: 14px;
+  --fontSizeBase400: 16px;
+  --fontSizeBase500: 20px;
+  --fontSizeBase600: 26px;
+  --fontSizeHero800: 32px;
+
+  --lineHeightBase200: 16px;
+  --lineHeightBase300: 20px;
+  --lineHeightBase400: 22px;
+  --lineHeightBase500: 28px;
+  --lineHeightBase600: 36px;
+
+  --header-h: 72px;
+  --line: #e0e0e0;
+  --surface: #ffffff;
+  --paper: #f5f5f5;
+  --ink: #242424;
+  --muted: #616161;
+}
+
+/* ---------------------------------------------------------------- основа */
+html[data-skin='fluent'] body {
+  background: #f5f5f5;
+  color: #242424;
+  letter-spacing: 0;
+}
+
+html[data-skin='fluent'] a { color: #0f6cbd; }
+html[data-skin='fluent'] :focus-visible { outline: 2px solid #0f6cbd; outline-offset: 1px; border-radius: 4px; }
+
+html[data-skin='fluent'] .page-title,
+html[data-skin='fluent'] .modal__title,
+html[data-skin='fluent'] .empty__title,
+html[data-skin='fluent'] .panel__title {
+  font-family: var(--fontFamilyDisplay);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ---------------------------------------------------------------- шапка */
+html[data-skin='fluent'] .app-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e0e0e0;
+  box-shadow: var(--shadow2);
+  gap: 16px;
+}
+
+html[data-skin='fluent'] .wordmark {
+  font-family: var(--fontFamilyDisplay);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+}
+html[data-skin='fluent'] .wordmark small { font-size: 13px; font-weight: 400; color: #616161; }
+
+html[data-skin='fluent'] .header-nav a {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  color: #424242;
+}
+html[data-skin='fluent'] .header-nav a:hover { background: #f5f5f5; color: #242424; }
+html[data-skin='fluent'] .header-nav a[aria-current='page'] {
+  background: transparent;
+  color: #0f6cbd;
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 #0f6cbd;
+  border-radius: 4px 4px 0 0;
+}
+html[data-skin='fluent'] .header-nav a[aria-current='page']:hover { background: #f5f5f5; }
+
+html[data-skin='fluent'] .nav-badge {
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: #b10e1c;
+  border-color: #b10e1c;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+html[data-skin='fluent'] .header-search .input {
+  height: 32px;
+  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid #d1d1d1;
+  border-bottom-color: #616161;
+}
+html[data-skin='fluent'] .header-search .input:focus {
+  border-color: #d1d1d1;
+  border-bottom: 2px solid #0f6cbd;
+  box-shadow: none;
+}
+
+html[data-skin='fluent'] .admin-badge {
+  height: 20px;
+  border-radius: 4px;
+  background: #ebf3fc;
+  border: 1px solid #b4d6fa;
+  color: #0f6cbd;
+  font-size: 11px;
+  font-weight: 600;
+}
+html[data-skin='fluent'] .admin-strip { height: 2px; background: #0f6cbd; }
+html[data-skin='fluent'] .offline-strip {
+  background: #fff9f5;
+  border-bottom: 1px solid #fdcfb4;
+  color: #bc4b09;
+}
+
+/* ---------------------------------------------------------------- кнопки */
+html[data-skin='fluent'] .btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid #d1d1d1;
+  background: #ffffff;
+  color: #242424;
+  font-family: var(--fontFamilyBase);
+  font-size: 14px;
+  font-weight: 600;
+}
+html[data-skin='fluent'] .btn:hover:not(:disabled) { background: #f5f5f5; border-color: #c7c7c7; }
+html[data-skin='fluent'] .btn:active:not(:disabled) { background: #ebebeb; }
+html[data-skin='fluent'] .btn--s { height: 24px; padding: 0 8px; font-size: 12px; }
+
+html[data-skin='fluent'] .btn--primary,
+html[data-skin='fluent'] .btn--primary.btn--s {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 4px;
+  border-color: transparent;
+  background: #0f6cbd;
+  color: #ffffff;
+  font-weight: 600;
+}
+html[data-skin='fluent'] .btn--primary.btn--s { height: 24px; padding: 0 10px; font-size: 12px; }
+html[data-skin='fluent'] .btn--primary:hover:not(:disabled) { background: #115ea3; }
+html[data-skin='fluent'] .btn--primary:active:not(:disabled) { background: #0f548c; }
+html[data-skin='fluent'] .btn--primary:disabled { background: #f0f0f0; color: #bdbdbd; }
+
+html[data-skin='fluent'] .btn--subtle,
+html[data-skin='fluent'] .btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: #242424;
+  font-weight: 400;
+}
+html[data-skin='fluent'] .btn--subtle:hover:not(:disabled),
+html[data-skin='fluent'] .btn--ghost:hover:not(:disabled) { background: #f5f5f5; border-color: transparent; }
+
+html[data-skin='fluent'] .btn--danger {
+  color: #b10e1c;
+  border-color: #eeacb2;
+  background: #ffffff;
+}
+html[data-skin='fluent'] .btn--danger:hover:not(:disabled) { background: #fdf3f4; border-color: #d13438; }
+
+html[data-skin='fluent'] .iconbtn { width: 32px; height: 32px; border-radius: 4px; color: #424242; }
+html[data-skin='fluent'] .iconbtn:hover { background: #f5f5f5; color: #242424; }
+html[data-skin='fluent'] .iconbtn--lg { border-color: #d1d1d1; background: #ffffff; }
+
+/* ---------------------------------------------------------------- поля */
+html[data-skin='fluent'] .input,
+html[data-skin='fluent'] .select,
+html[data-skin='fluent'] .textarea {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid #d1d1d1;
+  border-bottom-color: #616161;
+  background: #ffffff;
+  color: #242424;
+  font-size: 14px;
+}
+html[data-skin='fluent'] .input:hover:not(:focus),
+html[data-skin='fluent'] .select:hover:not(:focus),
+html[data-skin='fluent'] .textarea:hover:not(:focus) { border-color: #bdbdbd; border-bottom-color: #575757; }
+html[data-skin='fluent'] .input:focus,
+html[data-skin='fluent'] .select:focus,
+html[data-skin='fluent'] .textarea:focus {
+  border-color: #d1d1d1;
+  border-bottom: 2px solid #0f6cbd;
+  box-shadow: none;
+  outline: none;
+}
+html[data-skin='fluent'] .textarea { padding: 6px 10px; }
+html[data-skin='fluent'] .field__label { font-size: 14px; font-weight: 600; color: #242424; }
+html[data-skin='fluent'] .field__hint { font-size: 12px; color: #616161; }
+
+/* ---------------------------------------------------------------- чипы, бейджи, штампы */
+html[data-skin='fluent'] .chip {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid #d1d1d1;
+  background: #ffffff;
+  color: #242424;
+  font-size: 14px;
+  font-weight: 400;
+}
+html[data-skin='fluent'] .chip:hover { background: #f5f5f5; }
+html[data-skin='fluent'] .chip--active {
+  background: #ebf3fc;
+  border-color: #b4d6fa;
+  color: #0f6cbd;
+  font-weight: 600;
+  box-shadow: none;
+}
+html[data-skin='fluent'] .chip--static {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: #f5f5f5;
+  border-color: transparent;
+  color: #424242;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+html[data-skin='fluent'] .badge {
+  height: 20px;
+  border-radius: 4px;
+  border-color: #e0e0e0;
+  color: #424242;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+html[data-skin='fluent'] .stamp {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+}
+html[data-skin='fluent'] .stamp--ok { background: #f1faf1; border-color: #9fd89f; color: #0e700e; }
+html[data-skin='fluent'] .stamp--warn { background: #fff9f5; border-color: #fdcfb4; color: #bc4b09; }
+html[data-skin='fluent'] .stamp--danger { background: #fdf3f4; border-color: #eeacb2; color: #b10e1c; }
+html[data-skin='fluent'] .stamp--info { background: #ebf3fc; border-color: #b4d6fa; color: #0f6cbd; }
+html[data-skin='fluent'] .stamp--muted { background: #f5f5f5; border-color: #e0e0e0; color: #616161; }
+html[data-skin='fluent'] .due { color: #616161; }
+html[data-skin='fluent'] .due--overdue { color: #b10e1c; font-weight: 600; }
+html[data-skin='fluent'] .due--soon { color: #bc4b09; font-weight: 600; }
+
+/* ---------------------------------------------------------------- таблица */
+html[data-skin='fluent'] .table-wrap {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: var(--shadow2);
+}
+html[data-skin='fluent'] .table-wrap thead th {
+  height: 40px;
+  background: #fafafa;
+  border-bottom: 1px solid #e0e0e0;
+  color: #616161;
+  font-size: 12px;
+  font-weight: 600;
+}
+html[data-skin='fluent'] .table-wrap tbody td { border-bottom: 1px solid #f0f0f0; }
+html[data-skin='fluent'] .row-link:hover td { background: #f5f5f5; }
+html[data-skin='fluent'] .cell-reg { color: #424242; font-family: var(--fontFamilyMonospace); }
+html[data-skin='fluent'] .cell-title b { font-weight: 600; }
+
+/* ---------------------------------------------------------------- карточки */
+html[data-skin='fluent'] .card,
+html[data-skin='fluent'] .panel {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: var(--shadow2);
+}
+html[data-skin='fluent'] .card__title { font-family: var(--fontFamilyDisplay); font-size: 24px; font-weight: 600; }
+html[data-skin='fluent'] .card__reg { color: #616161; }
+html[data-skin='fluent'] .meta-grid dt { font-size: 12px; font-weight: 600; color: #616161; }
+html[data-skin='fluent'] .meta-grid dd { color: #242424; }
+
+html[data-skin='fluent'] .tabs { border-bottom: 1px solid #e0e0e0; }
+html[data-skin='fluent'] .tab { height: 40px; color: #616161; font-weight: 400; }
+html[data-skin='fluent'] .tab:hover { color: #0f6cbd; background: transparent; }
+html[data-skin='fluent'] .tab--active { color: #242424; font-weight: 600; }
+html[data-skin='fluent'] .tab--active::after { background: #0f6cbd; height: 2px; }
+
+html[data-skin='fluent'] .counter {
+  background: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: var(--shadow2);
+}
+html[data-skin='fluent'] .counter:hover { box-shadow: var(--shadow4); }
+html[data-skin='fluent'] .counter--active { border-color: #0f6cbd; background: #ebf3fc; }
+html[data-skin='fluent'] .counter__value { font-family: var(--fontFamilyDisplay); font-weight: 600; }
+html[data-skin='fluent'] .counter--active .counter__label { color: #0f6cbd; }
+
+/* ---------------------------------------------------------------- навигация */
+html[data-skin='fluent'] .sidebar { background: #fafafa; border-right: 1px solid #e0e0e0; }
+html[data-skin='fluent'] .sidebar__title { color: #616161; font-size: 12px; letter-spacing: 0.02em; }
+html[data-skin='fluent'] .tree-node { height: 32px; border-radius: 4px; font-size: 14px; color: #242424; }
+html[data-skin='fluent'] .tree-node:hover { background: #f0f0f0; }
+html[data-skin='fluent'] .tree-node--active {
+  background: #ebf3fc;
+  color: #0f6cbd;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 #0f6cbd;
+}
+html[data-skin='fluent'] .tree-node--active:hover { background: #e5f1fb; }
+html[data-skin='fluent'] .tree-node--active .tree-node__count { color: #0f6cbd; }
+
+/* ---------------------------------------------------------------- диалог, тосты */
+html[data-skin='fluent'] .modal-overlay { background: rgba(0, 0, 0, .4); backdrop-filter: none; }
+html[data-skin='fluent'] .modal {
+  background: #ffffff;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: var(--shadow64);
+  padding: 0;
+}
+html[data-skin='fluent'] .modal__head { padding: 20px 24px 8px; }
+html[data-skin='fluent'] .modal__title { font-size: 20px; }
+html[data-skin='fluent'] .modal__foot { border-top: 1px solid #f0f0f0; padding: 16px 24px 20px; }
+
+html[data-skin='fluent'] .toast {
+  border-radius: 4px;
+  border: 1px solid #e0e0e0;
+  box-shadow: var(--shadow16);
+  background: #ffffff;
+}
+
+/* ---------------------------------------------------------------- просмотр PDF */
+html[data-skin='fluent'] .viewer-overlay { background: rgba(0, 0, 0, .4); backdrop-filter: none; }
+html[data-skin='fluent'] .viewer { background: #ffffff; border: 0; border-radius: 8px; box-shadow: var(--shadow64); }
+html[data-skin='fluent'] .viewer__head { border-bottom: 1px solid #e0e0e0; background: #ffffff; }
+html[data-skin='fluent'] .viewer__bar { background: #fafafa; border-bottom: 1px solid #e0e0e0; }
+html[data-skin='fluent'] .viewer__canvas { background: #f5f5f5; }
+html[data-skin='fluent'] .viewer__page { border-radius: 4px; box-shadow: var(--shadow16); }
+
+/* ---------------------------------------------------------------- прочее */
+html[data-skin='fluent'] .back-link {
+  background: transparent;
+  border-color: transparent;
+  color: #0f6cbd;
+  font-weight: 600;
+  padding-left: 0;
+}
+html[data-skin='fluent'] .back-link:hover { background: transparent; text-decoration: underline; border-color: transparent; }
+
+html[data-skin='fluent'] .arrow-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid #d1d1d1;
+  font-size: 14px;
+  font-weight: 600;
+}
+html[data-skin='fluent'] .arrow-btn--s { height: 24px; padding: 0 8px; font-size: 12px; }
+html[data-skin='fluent'] .arrow-btn__overlay { background: #0f6cbd; }
+
+html[data-skin='fluent'] .notice { border-radius: 4px; border-color: #e0e0e0; background: #fafafa; }
+html[data-skin='fluent'] .empty__art { background: #fafafa; border-color: #e0e0e0; }
+html[data-skin='fluent'] .skeleton { background: #f0f0f0; }
+html[data-skin='fluent'] .tag-list .chip--static { background: #f5f5f5; }
+html[data-skin='fluent'] ::-webkit-scrollbar-thumb { background: #d1d1d1; background-clip: content-box; }
+html[data-skin='fluent'] ::-webkit-scrollbar-thumb:hover { background: #bdbdbd; background-clip: content-box; }

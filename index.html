@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <meta name="theme-color" content="#fdfcfb" />
+    <meta name="theme-color" content="#f5f5f5" />
     <meta name="description" content="Картотека технической документации со сроками действия: поиск, просмотр PDF, контроль сроков." />
 
     <!-- PWA: установка на рабочий стол и запуск в отдельном окне -->
@@ -19,8 +19,11 @@
 
     <title>KEEPER · оперативная документация</title>
     <script>
-      /* Тема одна — светлая, гибридная: тёплая бумага и чернильные пилюли. */
+      /* Тема одна — светлая. Оформление: по умолчанию стиль Microsoft (Fluent 2),
+         гибридная тема доступна ссылкой ?skin=hybrid. Раскладка не меняется. */
       document.documentElement.setAttribute('data-theme', 'light');
+      var skin = new URLSearchParams(window.location.search).get('skin');
+      document.documentElement.setAttribute('data-skin', skin === 'hybrid' ? 'hybrid' : 'fluent');
     </script>
   </head>
   <body>
