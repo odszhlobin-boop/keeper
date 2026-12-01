@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -11,6 +11,7 @@ import {
   Button, EmptyState, Field, Input, Modal, Tabs, Textarea, ValidityDays, ValidityStamp, useConfirm,
 } from '../shared/ui';
 import { formatBytes, formatDate, formatDateTime, toast } from '../shared/lib';
+import { describeAudit } from '../shared/history';
 import { DocumentForm } from './DocumentForm';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
 import { ArrowButton } from '../shared/ArrowButton';
@@ -333,22 +334,20 @@ function HistoryTab({ document }: { document: DocumentFull }) {
   }
   return (
     <div className="card timeline">
-      {document.history.map((entry) => (
-        <div key={entry.id} className="timeline__item">
-          <div className="timeline__date">{formatDateTime(entry.at)}</div>
-          <div>
-            <b>{entry.action}</b>
-            <span className="muted"> · {entry.entity || '—'}{entry.entityId ? ` #${entry.entityId}` : ''}</span>
-            {entry.payload ? (
-              <pre className="mono" style={{
-                margin: '6px 0 0', fontSize: 11.5, whiteSpace: 'pre-wrap', color: 'var(--muted)',
-              }}>
-                {JSON.stringify(entry.payload, null, 0)}
-              </pre>
-            ) : null}
+      {document.history.map((entry) => {
+        const event = describeAudit(entry);
+        return (
+          <div key={entry.id} className="timeline__item">
+            <div className="timeline__date">{formatDateTime(entry.at)}</div>
+            <div>
+              <b>{event.title}</b>
+              {event.details.map((line, index) => (
+                <div key={index} className="timeline__details">{line}</div>
+              ))}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
    KEEPER — визуал Fluent 2 (microsoft/fluentui v9) в синих оттенках.
 
    Что взято из Fluent 2 без изменений:
@@ -613,6 +613,12 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 }
 .timeline__item:last-child { border-bottom: 0; }
 .timeline__date { font-family: var(--fontFamilyMonospace); font-size: var(--fontSizeBase200); color: var(--colorNeutralForeground3); }
+.timeline__details {
+  margin-top: 2px;
+  font-size: var(--fontSizeBase200);
+  line-height: 1.5;
+  color: var(--colorNeutralForeground3);
+}
 .timeline__current { box-shadow: inset 3px 0 0 var(--colorBrandBackground); padding-left: 10px; }
 
 .file-row {
