@@ -24,7 +24,13 @@ function loadDocument(src: string): Promise<pdfjs.PDFDocumentProxy> {
   const cached = documentCache.get(src);
   if (cached) return cached.promise;
 
-  const task = pdfjs.getDocument({ url: src, withCredentials: false });
+  const task = pdfjs.getDocument({
+    url: src,
+    withCredentials: false,
+    // стандартные шрифты (Helvetica/Times) лежат локально: без них pdf.js
+    // подставляет системный шрифт с другими метриками — текст «прыгает»
+    standardFontDataUrl: `${import.meta.env.BASE_URL}standard_fonts/`,
+  });
   documentCache.set(src, task);
 
   if (documentCache.size > CACHE_LIMIT) {

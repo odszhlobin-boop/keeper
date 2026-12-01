@@ -369,15 +369,19 @@ async function saveDocumentText(documentId, extraction) {
 async function documentTextPreview(documentId, limit = 4000) {
   // Длина фрагмента — литерал, а не параметр: Firebird не выводит тип в «FOR ?»
   // и отвечает «Data type unknown» (SQL error -804).
+  // CAST в VARCHAR обязателен: node-firebird отдаёт BLOB не строкой, а функцией-
+  // читателем, и без приведения предпросмотр приходил пустым.
   const size = Math.max(1, Math.min(40000, Math.trunc(limit) || 4000));
   const row = await db.queryOne(
-    `SELECT SUBSTRING(CONTENT FROM 1 FOR ${size}) AS PREVIEW, CHAR_COUNT, PAGE_COUNT
+    `SELECT CAST(SUBSTRING(CONTENT FROM 1 FOR ${size}) AS VARCHAR(${size})) AS PREVIEW,
+            CHAR_COUNT, PAGE_COUNT
        FROM DOC_TEXT WHERE DOCUMENT_ID = ?`,
     [documentId]
   );
   if (!row) return null;
+  const preview = typeof row.preview === 'string' ? row.preview : '';
   return {
-    preview: row.preview || '',
+    preview,
     chars: Number(row.char_count),
     pages: Number(row.page_count),
   };

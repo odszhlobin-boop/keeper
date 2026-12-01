@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * KEEPER — сервер приложения.
@@ -17,7 +17,7 @@ const { attachAdmin } = require('./lib/adminMode');
 
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', true);
+app.set('trust proxy', config.trustProxy);
 
 // ---------------------------------------------------------------- базовые настройки
 app.use(express.json({ limit: '1mb' }));

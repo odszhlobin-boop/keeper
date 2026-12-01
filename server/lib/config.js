@@ -58,6 +58,21 @@ function build() {
     basePath: normalizeBasePath(process.env.BASE_PATH),
     publicUrl: (process.env.PUBLIC_URL || '').trim(),
 
+    /**
+     * Сколько прокси стоит перед приложением. Нужно для правильного IP в аудите
+     * и для rate-limit: при `true` клиент подделывает X-Forwarded-For и обходит
+     * ограничение попыток входа.
+     *   0 / не задано — прямой доступ (порт 8444);
+     *   1            — один прокси (вариант с BASE_PATH через АИС «Листки осмотра»).
+     */
+    trustProxy: (() => {
+      const raw = (process.env.TRUST_PROXY || '').trim().toLowerCase();
+      if (!raw || raw === 'false' || raw === '0') return false;
+      if (raw === 'true') return 1;
+      const hops = Number(raw);
+      return Number.isFinite(hops) && hops > 0 ? hops : false;
+    })(),
+
     jwtSecret,
     jwtExpires: (process.env.JWT_EXPIRES || '8h').trim(),
     bcryptRounds: Number(process.env.BCRYPT_ROUNDS || 12),
