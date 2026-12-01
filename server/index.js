@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 /**
  * KEEPER — сервер приложения.
@@ -63,6 +63,14 @@ const distPath = config.distPath;
 const hasDist = fs.existsSync(path.join(distPath, 'index.html'));
 
 if (hasDist) {
+  // сервис-воркер должен обновляться сразу: иначе браузер месяц держит старую
+  // оболочку и «пропадают» исправления в интерфейсе
+  app.use((req, res, next) => {
+    if (req.path === '/sw.js' || req.path.endsWith('/sw.js')) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    }
+    next();
+  });
   app.use(prefix || '/', express.static(distPath, { index: false, maxAge: '1h' }));
   app.get(prefix ? `${prefix}/*` : '/*', (req, res, next) => {
     if (req.path.startsWith(`${prefix}/api/`)) return next();

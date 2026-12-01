@@ -15,6 +15,11 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker
       .register(`${import.meta.env.BASE_URL}sw.js`)
+      .then((registration) => {
+        // Проверяем обновление воркера при каждом запуске: иначе браузер месяцами
+        // держит старую оболочку, и исправления в интерфейсе «не появляются».
+        void registration.update();
+      })
       .catch((error) => console.warn('[sw] регистрация не удалась:', error));
   });
 }

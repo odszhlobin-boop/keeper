@@ -1,4 +1,4 @@
-/* KEEPER — сервис-воркер: приложение остаётся работоспособным без сервера.
+﻿/* KEEPER — сервис-воркер: приложение остаётся работоспособным без сервера.
  *
  * Что кэшируется:
  *   · оболочка (index.html, собранные ассеты, шрифты) — можно открыть приложение;
@@ -9,8 +9,8 @@
  * ассеты с хэшем в имени — cache-first (они неизменяемы).
  */
 
-const SHELL_CACHE = 'keeper-shell-v1';
-const DATA_CACHE = 'keeper-data-v1';
+const SHELL_CACHE = 'keeper-shell-v2';
+const DATA_CACHE = 'keeper-data-v2';
 const BASE = new URL(self.registration.scope).pathname;
 
 const SHELL = [
