@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -137,14 +137,8 @@ router.post('/documents', ADMIN, maybeFile, async (req, res, next) => {
     await assertSection(sectionId);
     await ensureTags(tagIds);
 
-    const takenBy = await regNumberTaken(regNumber);
-    if (takenBy !== null) {
-      const existing = await db.queryOne('SELECT ID, REG_NUMBER, TITLE FROM DOCUMENTS WHERE ID = ?', [takenBy]);
-      throw conflict('Регистрационный номер уже занят', {
-        field: 'regNumber',
-        existing: { id: takenBy, regNumber: existing.reg_number, title: existing.title },
-      });
-    }
+    // Номер не уникален: одинаковые номера бывают у переизданий и приложений.
+    // Проверка checkRegNumber осталась для подсказки в интерфейсе.
 
     const inserted = await db.queryOne(
       `INSERT INTO DOCUMENTS (REG_NUMBER, TITLE, ANNOTATION, SECTION_ID,
@@ -198,16 +192,8 @@ router.patch('/documents/:id', ADMIN, async (req, res, next) => {
     };
 
     if (body.regNumber !== undefined) {
-      const regNumber = v.str(body.regNumber, 'regNumber', { required: true, max: 50 });
-      const takenBy = await regNumberTaken(regNumber, id);
-      if (takenBy !== null) {
-        const existing = await db.queryOne('SELECT ID, REG_NUMBER, TITLE FROM DOCUMENTS WHERE ID = ?', [takenBy]);
-        throw conflict('Регистрационный номер уже занят', {
-          field: 'regNumber',
-          existing: { id: takenBy, regNumber: existing.reg_number, title: existing.title },
-        });
-      }
-      push('REG_NUMBER', regNumber);
+      // номер не уникален: дубли разрешены, предупреждение — в checkRegNumber
+      push('REG_NUMBER', v.str(body.regNumber, 'regNumber', { required: true, max: 50 }));
     }
     if (body.title !== undefined) push('TITLE', v.str(body.title, 'title', { required: true, max: 500 }));
     if (body.annotation !== undefined) push('ANNOTATION', v.str(body.annotation, 'annotation', { max: 4000 }));

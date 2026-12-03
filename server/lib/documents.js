@@ -215,18 +215,41 @@ async function listDocuments(query, isAdmin) {
   );
   const total = Number(countRow.cnt);
 
-  const sortColumn = SORT_FIELDS[query.sort] || 'D.VALID_UNTIL';
+  const sortColumn = SORT_FIELDS[query.sort] || 'D.REG_NUMBER';
   const direction = String(query.order || 'asc').toLowerCase() === 'desc' ? 'DESC' : 'ASC';
   // Пустые (бессрочные) — всегда в конце при сортировке по сроку
   const nullsLast = sortColumn === 'D.VALID_UNTIL' ? 'D.VALID_UNTIL IS NULL, ' : '';
 
+  // Поиск: сначала точное совпадение номера, потом вхождение номера, затем
+  // название, и только потом документы, где запрос встречается в тексте.
+  const needle = query.q ? String(query.q).trim().toUpperCase() : '';
+  const byRelevance = Boolean(needle) && (!query.sort || query.sort === 'relevance');
+  const orderSql = byRelevance
+    ? `CASE
+         WHEN UPPER(D.REG_NUMBER) = ? THEN 0
+         WHEN UPPER(D.REG_NUMBER) CONTAINING ? THEN 1
+         WHEN UPPER(D.TITLE) CONTAINING ? THEN 2
+         ELSE 3 END, D.REG_NUMBER, D.ID`
+    : `${nullsLast}${sortColumn} ${direction}, D.ID`;
+  const orderParams = byRelevance ? [needle, needle, needle] : [];
+
   const rows = await db.query(
-    `${SELECT_BASE}${where.sql} ORDER BY ${nullsLast}${sortColumn} ${direction}, D.ID ROWS ? TO ?`,
-    [...where.params, offset + 1, offset + limit]
+    `${SELECT_BASE}${where.sql} ORDER BY ${orderSql} ROWS ? TO ?`,
+    [...where.params, ...orderParams, offset + 1, offset + limit]
   );
 
   const items = rows.map(toListItem);
   await attachTags(items);
+
+  // Откуда совпадение: номер, название или только текст документа.
+  if (needle) {
+    for (const item of items) {
+      const reg = String(item.regNumber || '').toUpperCase();
+      const title = String(item.title || '').toUpperCase();
+      item.matchType = reg.includes(needle) ? 'number' : title.includes(needle) ? 'title' : 'text';
+    }
+  }
+
   return { items, total, page, limit };
 }
 

@@ -76,6 +76,8 @@ export interface DocumentListItem {
   mainFileMime: string | null;
   rowVersion: number;
   isDeleted: boolean;
+  /** при поиске: где нашлось — номер, название или только текст документа */
+  matchType?: 'number' | 'title' | 'text';
   updatedAt: string | null;
   tags: TagDto[];
 }

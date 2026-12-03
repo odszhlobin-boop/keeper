@@ -544,7 +544,28 @@ table.data tbody tr {
 table.data tbody tr:last-child { border-bottom: 0; }
 table.data tbody tr:hover { background: var(--colorNeutralBackground1Hover); }
 table.data td { padding: 8px 12px; vertical-align: middle; }
-table.data td.cell-reg { font-family: var(--fontFamilyMonospace); font-size: var(--fontSizeBase200); white-space: nowrap; }
+/* Номер может быть длинным: колонка узкая, текст переносится по словам
+   и не выходит за границы ячейки. */
+table.data td.cell-reg {
+  width: 132px;
+  max-width: 132px;
+  font-family: var(--fontFamilyMonospace);
+  font-size: var(--fontSizeBase200);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  hyphens: auto;
+  line-height: 1.35;
+}
+table.data td.cell-reg > span:first-child { display: inline; }
+table.data td.cell-reg .match-note {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--fontFamilyBase);
+  font-size: 10.5px;
+  line-height: 1.2;
+  white-space: normal;
+}
 table.data td.cell-title { max-width: 520px; }
 table.data td.cell-title b { font-weight: var(--fontWeightSemibold); }
 .row-link { cursor: pointer; }
@@ -904,3 +925,19 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
   padding: 16px; background: var(--grey-92);
 }
 .viewer__image { max-width: 100%; box-shadow: var(--shadow16); }
+/* лента картотеки: подгрузка при прокрутке */
+.list-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 4px 4px;
+  font-size: var(--fontSizeBase200);
+}
+.list-sentinel { height: 1px; }
+.match-note-line {
+  margin: 0 0 10px;
+  font-size: var(--fontSizeBase200);
+  line-height: 1.45;
+  color: var(--colorNeutralForeground3);
+}

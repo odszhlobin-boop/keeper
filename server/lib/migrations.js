@@ -132,6 +132,16 @@ const migrations = [
          UPDATED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`,
     ],
   },
+  {
+    version: 5,
+    name: 'reg number may repeat',
+    statements: [
+      // Номер больше не уникален: в картотеке бывают одноимённые документы
+      // (переиздания, приложения, копии с пометками).
+      `ALTER TABLE DOCUMENTS DROP CONSTRAINT UQ_DOCUMENTS_REG`,
+      `CREATE INDEX IDX_DOCUMENTS_REG_NUMBER ON DOCUMENTS (REG_NUMBER)`,
+    ],
+  },
 ];
 
 module.exports = migrations;

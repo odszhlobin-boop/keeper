@@ -1,15 +1,17 @@
-﻿import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
   useGetBundleQuery, useGetDocumentsQuery, useGetSummaryQuery,
-  type SectionNode,
+  type DocumentListItem, type SectionNode,
 } from '../shared/api';
-import { Button, Chip, EmptyState, Input, Pagination, SkeletonRows } from '../shared/ui';
+import { Button, Chip, EmptyState, Input, SkeletonRows } from '../shared/ui';
 import { SectionTree } from '../widgets/SectionTree';
 import { DocumentsTable } from '../widgets/DocumentsTable';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
 import { DocumentForm } from './DocumentForm';
+
+const PAGE_SIZE = 50;
 
 function flatten(nodes: SectionNode[], out: SectionNode[] = []): SectionNode[] {
   for (const node of nodes) {
@@ -37,25 +39,60 @@ export function DocumentsPage() {
   const q = searchParams.get('q') || '';
   const sectionId = Number(searchParams.get('sectionId')) || null;
   const validity = searchParams.get('validity') || '';
-  const page = Number(searchParams.get('_page')) || 1;
-  const sort = searchParams.get('sort') || 'regNumber';
+  // при поиске по умолчанию сначала точные совпадения, а не алфавит
+  const sort = searchParams.get('sort') || (q ? 'relevance' : 'regNumber');
   const order = (searchParams.get('order') as 'asc' | 'desc') || 'asc';
 
   const { data: bundle } = useGetBundleQuery();
   const { data: summary } = useGetSummaryQuery();
   const flatSections = flatten(bundle?.sections || []);
 
-  const params = {
+  // Лента без страниц: копим загруженное и подгружаем следующую порцию у края.
+  const filterKey = JSON.stringify([q, sectionId, validity, sort, order]);
+  const [pageNo, setPageNo] = useState(1);
+  const [items, setItems] = useState<DocumentListItem[]>([]);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const { data, isFetching, isError } = useGetDocumentsQuery({
     q: q || undefined,
     sectionId: sectionId || undefined,
     validity: validity || undefined,
-    _page: page,
-    _limit: 50,
+    _page: pageNo,
+    _limit: PAGE_SIZE,
     sort,
     order,
-  };
+  });
 
-  const { data, isFetching, isError } = useGetDocumentsQuery(params);
+  // новый отбор или сортировка — начинаем ленту заново
+  useEffect(() => {
+    setPageNo(1);
+    setItems([]);
+  }, [filterKey]);
+
+  useEffect(() => {
+    if (!data) return;
+    setItems((prev) => {
+      if (pageNo === 1) return data.items;
+      const seen = new Set(prev.map((item) => item.id));
+      return [...prev, ...data.items.filter((item) => !seen.has(item.id))];
+    });
+  }, [data, pageNo]);
+
+  const total = data?.total ?? 0;
+  const hasMore = items.length < total;
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore || isFetching) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setPageNo((current) => current + 1);
+      },
+      { rootMargin: '600px 0px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, isFetching, items.length]);
 
   const update = (patch: Record<string, string | undefined>) => {
     const next = new URLSearchParams(searchParams);
@@ -63,12 +100,8 @@ export function DocumentsPage() {
       if (value === undefined || value === '') next.delete(key);
       else next.set(key, value);
     }
-    if (!('_page' in patch)) next.delete('_page');
     setSearchParams(next);
   };
-
-  const items = data?.items || [];
-  const total = data?.total || 0;
 
   return (
     <>
@@ -129,6 +162,13 @@ export function DocumentsPage() {
           ) : null}
         </div>
 
+        {q && sort === 'relevance' ? (
+          <p className="match-note-line">
+            Сначала документы, где запрос совпадает с номером или названием, ниже — где он
+            встречается в тексте. Чтобы вернуться к алфавиту, нажмите «Рег. номер».
+          </p>
+        ) : null}
+
         <div className="table-wrap">
           {isFetching && items.length === 0 ? (
             <SkeletonRows rows={8} />
@@ -154,14 +194,17 @@ export function DocumentsPage() {
           )}
         </div>
 
-        {total > 0 ? (
-          <Pagination
-            page={page}
-            limit={50}
-            total={total}
-            onChange={(nextPage) => update({ _page: String(nextPage) })}
-          />
+        {items.length > 0 ? (
+          <div className="list-footer">
+            <span className="muted">
+              Показано {items.length} из {total}
+            </span>
+            {hasMore ? (
+              <span className="muted">{isFetching ? 'Загружаю ещё…' : 'Прокрутите вниз — подгрузятся следующие'}</span>
+            ) : null}
+          </div>
         ) : null}
+        <div ref={sentinelRef} className="list-sentinel" aria-hidden="true" />
       </section>
 
       <DocumentForm open={createOpen} onClose={() => setCreateOpen(false)} />

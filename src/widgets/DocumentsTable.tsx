@@ -66,6 +66,11 @@ export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: Docum
               >
                 {item.regNumber}
               </span>
+              {item.matchType === 'text' ? (
+                <span className="chip chip--static match-note" title="Номер и название не совпали — запрос найден в тексте документа">
+                  по тексту
+                </span>
+              ) : null}
             </td>
 
             <td className="cell-title">
