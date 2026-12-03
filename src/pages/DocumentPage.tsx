@@ -1,9 +1,9 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
   downloadFile, openFile, useCancelDocumentMutation, useDeleteFileMutation, useGetDocumentQuery,
-  useExtractTextMutation, useReinstateDocumentMutation, useSetValidityMutation, useTrashDocumentMutation,
+  useReinstateDocumentMutation, useSetValidityMutation, useTrashDocumentMutation,
   useUploadFileMutation,
   type DocumentFull,
 } from '../shared/api';
@@ -16,7 +16,7 @@ import { DocumentForm } from './DocumentForm';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
 import { ArrowButton } from '../shared/ArrowButton';
 
-type TabKey = 'files' | 'text' | 'history';
+type TabKey = 'files' | 'history';
 
 export function DocumentPage() {
   const { id } = useParams();
@@ -107,13 +107,11 @@ export function DocumentPage() {
           onChange={setTab}
           items={[
             { value: 'files', label: 'Файлы', count: document.files.length },
-            { value: 'text', label: 'Текст' },
             { value: 'history', label: 'История' },
           ]}
         />
 
         {tab === 'files' ? <FilesTab document={document} onOpen={setViewer} /> : null}
-        {tab === 'text' ? <TextTab document={document} /> : null}
         {tab === 'history' ? <HistoryTab document={document} /> : null}
 
         {/* сведения о сроках — под файлами: сначала документ, потом его учётные данные */}
@@ -271,58 +269,6 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
           </div>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- текст документа
-function TextTab({ document }: { document: DocumentFull }) {
-  const { active } = useAdmin();
-  const [extract, state] = useExtractTextMutation();
-  const info = document.textInfo;
-  const hasText = info && info.chars > 0;
-
-  const run = async () => {
-    try {
-      const result = await extract(document.id).unwrap();
-      toast(
-        result.chars > 0
-          ? `Извлечено ${result.chars} символов с ${result.pages} страниц`
-          : 'Текстовый слой не найден — документ является сканом, нужен OCR',
-        result.chars > 0 ? 'success' : 'warning'
-      );
-    } catch (error) {
-      toast((error as { data?: { error?: string } })?.data?.error || 'Не удалось извлечь текст', 'error');
-    }
-  };
-
-  return (
-    <div className="card">
-      <div className="text-summary">
-        <div>
-          <div className="text-summary__title">
-            {hasText ? 'Текстовый слой' : 'Текста нет'}
-          </div>
-          <div className="text-summary__sub">
-            {hasText
-              ? `${info.chars.toLocaleString('ru-RU')} символов · ${info.pages} страниц${info.extractedAt ? ` · извлечено ${formatDateTime(info.extractedAt)}` : ''}`
-              : 'Документ распознан как скан: поиск по содержимому работает только по названию и тегам'}
-          </div>
-        </div>
-        {active ? (
-          <Button size="s" loading={state.isLoading} onClick={() => void run()}>
-            {hasText ? 'Извлечь заново' : 'Извлечь текст'}
-          </Button>
-        ) : null}
-      </div>
-
-      {document.text && document.text.preview ? (
-        <pre className="text-preview">{document.text.preview}</pre>
-      ) : (
-        <p className="muted" style={{ margin: '12px 0 0', fontSize: 12 }}>
-          {hasText ? 'Предпросмотр недоступен.' : 'Для сканов текст появляется после распознавания (OCR).'}
-        </p>
-      )}
     </div>
   );
 }
