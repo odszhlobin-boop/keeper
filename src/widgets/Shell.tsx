@@ -109,6 +109,14 @@ export function Shell() {
     <div className="app">
       <header className="app-header">
         <Link to="/" className="wordmark" style={{ color: 'inherit', textDecoration: 'none' }}>
+          <span className="logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" focusable="false">
+              <rect className="logo-line logo-line--1" x="3" y="4.2" width="18" height="2.6" rx="1.3" fill="currentColor" />
+              <rect className="logo-line logo-line--2" x="3" y="10.2" width="13" height="2.6" rx="1.3" fill="currentColor" />
+              <rect className="logo-line logo-line--3" x="3" y="16.2" width="17" height="2.6" rx="1.3" fill="currentColor" />
+            </svg>
+            <span className="logo-mark__sweep" />
+          </span>
           KEEPER <small>оперативная документация</small>
         </Link>
 

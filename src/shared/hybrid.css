@@ -857,3 +857,37 @@ a:hover { text-decoration: underline; }
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--grey-70); background-clip: content-box; }
+
+/* знак KEEPER в гибридной теме — чернильная плитка */
+.logo-mark {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; flex: none;
+  border-radius: 9px;
+  background: var(--grey-6);
+  color: #fff;
+  overflow: hidden;
+  align-self: center;
+}
+.logo-mark svg { position: relative; z-index: 1; display: block; }
+.logo-line { transform-origin: left center; animation: logo-line-in 420ms cubic-bezier(.2, .8, .2, 1) backwards; }
+.logo-line--1 { animation-delay: 60ms; }
+.logo-line--2 { animation-delay: 150ms; }
+.logo-line--3 { animation-delay: 240ms; }
+@keyframes logo-line-in { from { transform: scaleX(0); opacity: .25; } to { transform: scaleX(1); opacity: 1; } }
+.logo-mark__sweep {
+  position: absolute; top: -40%; left: -55%; width: 38%; height: 180%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
+  transform: skewX(-18deg); opacity: 0;
+  animation: logo-sweep 9s ease-in-out infinite; animation-delay: 1.2s;
+}
+@keyframes logo-sweep {
+  0%, 76% { transform: translateX(0) skewX(-18deg); opacity: 0; }
+  80% { opacity: 1; }
+  90% { transform: translateX(230%) skewX(-18deg); opacity: 1; }
+  94%, 100% { transform: translateX(230%) skewX(-18deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-line { animation: none; }
+  .logo-mark__sweep { animation: none; display: none; }
+}
