@@ -70,17 +70,21 @@ export function DocumentPage() {
         <div className="card card--head">
           <div className="card__top">
             <div style={{ minWidth: 0 }}>
-              <button
-                type="button"
-                className="card__reg"
-                title="Скопировать номер"
-                onClick={() => {
-                  void navigator.clipboard.writeText(document.regNumber);
-                  toast('Регистрационный номер скопирован', 'success');
-                }}
-              >
-                {document.regNumber}
-              </button>
+              {document.regNumber ? (
+                <button
+                  type="button"
+                  className="card__reg"
+                  title="Скопировать номер"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(document.regNumber);
+                    toast('Регистрационный номер скопирован', 'success');
+                  }}
+                >
+                  {document.regNumber}
+                </button>
+              ) : (
+                <span className="card__reg muted">Без регистрационного номера</span>
+              )}
               <h1 className="card__title">{document.title}</h1>
             </div>
             <div style={{ marginLeft: 'auto', display: 'grid', gap: 8, justifyItems: 'end' }}>
@@ -90,7 +94,7 @@ export function DocumentPage() {
                   variant="primary"
                   onClick={() => setViewer({
                     id: document.mainFileId as number,
-                    name: document.files.find((item) => item.id === document.mainFileId)?.originalName || document.regNumber,
+                    name: document.files.find((item) => item.id === document.mainFileId)?.originalName || document.regNumber || 'документ',
                   })}
                 >
                   Открыть документ

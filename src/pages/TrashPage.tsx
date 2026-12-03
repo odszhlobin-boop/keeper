@@ -58,7 +58,7 @@ export function TrashPage() {
             <tbody>
               {items.map((item) => (
                 <tr key={item.id}>
-                  <td className="cell-reg">{item.regNumber}</td>
+                  <td className="cell-reg">{item.regNumber || <span className="muted">без номера</span>}</td>
                   <td className="cell-title"><b>{item.title}</b></td>
                   <td><ValidityStamp state={item.validityState} label={item.validityLabel} compact /></td>
                   <td className="mono">{formatDate(item.updatedAt ? item.updatedAt.slice(0, 10) : null)}</td>
@@ -79,10 +79,10 @@ export function TrashPage() {
                         onClick={async () => {
                           const ok = await confirm({
                             title: 'Удалить безвозвратно?',
-                            description: `Карточка ${item.regNumber} и её файлы будут стёрты.`,
+                            description: `Карточка ${item.regNumber || `«${item.title}»`} и её файлы будут стёрты.`,
                             confirmLabel: 'Удалить навсегда',
                             danger: true,
-                            requireText: item.regNumber,
+                            requireText: item.regNumber || item.title,
                           });
                           if (!ok) return;
                           await purge(item.id).unwrap();

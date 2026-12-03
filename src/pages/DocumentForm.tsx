@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   useCreateDocumentMutation, useCreateTagMutation, useGetBundleQuery,
   useUpdateDocumentMutation,
@@ -61,7 +61,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
 
   const submit = async () => {
     setError(null);
-    if (!regNumber.trim()) return setError('Укажите регистрационный номер');
     if (!title.trim()) return setError('Укажите наименование');
     if (!sectionId) return setError('Выберите раздел');
     if (effectiveDate && validUntil && validUntil < effectiveDate) {
@@ -88,7 +87,8 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
         toast('Документ сохранён', 'success');
       } else {
         const form = new FormData();
-        form.append('regNumber', regNumber.trim());
+        // номер необязателен: без него карточка тоже заводится
+        if (regNumber.trim()) form.append('regNumber', regNumber.trim());
         form.append('title', title.trim());
         if (annotation) form.append('annotation', annotation);
         form.append('sectionId', String(Number(sectionId)));
@@ -138,7 +138,7 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
       {error ? <div className="notice notice--danger" style={{ marginBottom: 12 }}>{error}</div> : null}
 
       <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '0 16px' }}>
-        <Field label="Регистрационный номер" htmlFor="reg-number">
+        <Field label="Регистрационный номер" htmlFor="reg-number" hint="Можно не заполнять">
           <Input id="reg-number" value={regNumber} onChange={(event) => setRegNumber(event.target.value)} className="mono" autoFocus />
         </Field>
         <Field label="Раздел" htmlFor="doc-section">

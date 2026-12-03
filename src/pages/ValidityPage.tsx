@@ -33,7 +33,7 @@ export function ValidityPage() {
     if (!item.mainFileId) return;
     setViewer({
       id: item.mainFileId,
-      name: item.mainFileName || `${item.regNumber}.pdf`,
+      name: item.mainFileName || `${item.regNumber || 'документ'}.pdf`,
       mime: item.mainFileMime,
     });
   };
@@ -101,7 +101,7 @@ export function ValidityPage() {
                       <ValidityDays state={item.validityState} days={item.validityDays} />
                     </td>
                     <td>
-                      <Link to={`/documents/${item.id}`}><b>{item.regNumber}</b></Link>
+                      <Link to={`/documents/${item.id}`}><b>{item.regNumber || 'без номера'}</b></Link>
                       <div className="muted" style={{ fontSize: 12 }}>{item.title}</div>
                     </td>
                     <td className="muted" style={{ fontSize: 12.5 }}>{item.section?.name || '—'}</td>

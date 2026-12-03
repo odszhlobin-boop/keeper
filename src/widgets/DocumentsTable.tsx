@@ -54,18 +54,22 @@ export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: Docum
             }}
           >
             <td className="cell-reg">
-              <span
-                role="button"
-                tabIndex={-1}
-                title="Скопировать номер"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void navigator.clipboard.writeText(item.regNumber);
-                  toast(`Номер ${item.regNumber} скопирован`, 'success');
-                }}
-              >
-                {item.regNumber}
-              </span>
+              {item.regNumber ? (
+                <span
+                  role="button"
+                  tabIndex={-1}
+                  title="Скопировать номер"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void navigator.clipboard.writeText(item.regNumber);
+                    toast(`Номер ${item.regNumber} скопирован`, 'success');
+                  }}
+                >
+                  {item.regNumber}
+                </span>
+              ) : (
+                <span className="muted">без номера</span>
+              )}
               {item.matchType === 'text' ? (
                 <span className="chip chip--static match-note" title="Номер и название не совпали — запрос найден в тексте документа">
                   по тексту

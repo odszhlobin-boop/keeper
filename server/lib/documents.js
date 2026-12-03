@@ -90,7 +90,7 @@ function toListItem(row) {
   const validity = validityOf(validUntil, row.is_cancelled);
   return {
     id: Number(row.id),
-    regNumber: row.reg_number,
+    regNumber: row.reg_number || '',
     title: row.title,
     annotation: row.annotation,
     section: row.section_id
@@ -217,8 +217,10 @@ async function listDocuments(query, isAdmin) {
 
   const sortColumn = SORT_FIELDS[query.sort] || 'D.REG_NUMBER';
   const direction = String(query.order || 'asc').toLowerCase() === 'desc' ? 'DESC' : 'ASC';
-  // Пустые (бессрочные) — всегда в конце при сортировке по сроку
-  const nullsLast = sortColumn === 'D.VALID_UNTIL' ? 'D.VALID_UNTIL IS NULL, ' : '';
+  // бессрочные и без номера — всегда в конце при сортировке по этим полям
+  const nullsLast = (sortColumn === 'D.VALID_UNTIL' || sortColumn === 'D.REG_NUMBER')
+    ? sortColumn + ' IS NULL, '
+    : '';
 
   // Поиск: сначала точное совпадение номера, потом вхождение номера, затем
   // название, и только потом документы, где запрос встречается в тексте.
@@ -367,7 +369,7 @@ async function rebuildSearchText(documentId) {
   );
 
   const text = buildSearchText({
-    regNumber: row.reg_number,
+    regNumber: row.reg_number || '',
     title: row.title,
     annotation: row.annotation,
     keywords: row.keywords,

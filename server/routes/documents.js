@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -122,7 +122,8 @@ router.get('/documents/:id/history', async (req, res, next) => {
 router.post('/documents', ADMIN, maybeFile, async (req, res, next) => {
   try {
     const body = req.body || {};
-    const regNumber = v.str(body.regNumber, 'regNumber', { required: true, max: 50 });
+    // номер необязателен: можно завести карточку без обозначения
+    const regNumber = v.str(body.regNumber, 'regNumber', { max: 50 });
     const title = v.str(body.title, 'title', { required: true, max: 500 });
     const annotation = v.str(body.annotation, 'annotation', { max: 4000 });
     const sectionId = v.int(body.sectionId, 'sectionId', { required: true });
@@ -193,7 +194,7 @@ router.patch('/documents/:id', ADMIN, async (req, res, next) => {
 
     if (body.regNumber !== undefined) {
       // номер не уникален: дубли разрешены, предупреждение — в checkRegNumber
-      push('REG_NUMBER', v.str(body.regNumber, 'regNumber', { required: true, max: 50 }));
+      push('REG_NUMBER', v.str(body.regNumber, 'regNumber', { max: 50 }));
     }
     if (body.title !== undefined) push('TITLE', v.str(body.title, 'title', { required: true, max: 500 }));
     if (body.annotation !== undefined) push('ANNOTATION', v.str(body.annotation, 'annotation', { max: 4000 }));

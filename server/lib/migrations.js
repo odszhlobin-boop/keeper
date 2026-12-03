@@ -142,6 +142,14 @@ const migrations = [
       `CREATE INDEX IDX_DOCUMENTS_REG_NUMBER ON DOCUMENTS (REG_NUMBER)`,
     ],
   },
+  {
+    version: 6,
+    name: 'reg number optional',
+    statements: [
+      // Номер можно не указывать: черновики и документы без обозначения.
+      `ALTER TABLE DOCUMENTS ALTER COLUMN REG_NUMBER DROP NOT NULL`,
+    ],
+  },
 ];
 
 module.exports = migrations;
