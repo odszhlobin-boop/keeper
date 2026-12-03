@@ -941,3 +941,10 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
   line-height: 1.45;
   color: var(--colorNeutralForeground3);
 }
+.toolbar__query {
+  font-size: var(--fontSizeBase200);
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

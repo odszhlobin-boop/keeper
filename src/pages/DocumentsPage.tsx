@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
   useGetBundleQuery, useGetDocumentsQuery, useGetSummaryQuery,
   type DocumentListItem, type SectionNode,
 } from '../shared/api';
-import { Button, Chip, EmptyState, Input, SkeletonRows } from '../shared/ui';
+import { Button, Chip, EmptyState, SkeletonRows } from '../shared/ui';
 import { SectionTree } from '../widgets/SectionTree';
 import { DocumentsTable } from '../widgets/DocumentsTable';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
@@ -135,14 +135,6 @@ export function DocumentsPage() {
         </div>
 
         <div className="toolbar">
-          <Input
-            placeholder="Номер, название, ключевое слово"
-            defaultValue={q}
-            style={{ maxWidth: 300 }}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') update({ q: (event.target as HTMLInputElement).value });
-            }}
-          />
           <div className="tag-list">
             {VALIDITY_FILTERS.map((filter) => (
               <Chip
@@ -155,6 +147,9 @@ export function DocumentsPage() {
             ))}
           </div>
           <div className="toolbar__spacer" />
+          {q ? (
+            <span className="muted toolbar__query">Поиск: «{q}»</span>
+          ) : null}
           {(q || validity || sectionId) ? (
             <Button size="s" variant="subtle" onClick={() => setSearchParams(new URLSearchParams())}>
               Сбросить
