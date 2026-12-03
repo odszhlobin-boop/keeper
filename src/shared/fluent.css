@@ -1,4 +1,4 @@
-/* ============================================================================
+﻿/* ============================================================================
    KEEPER — скин «Microsoft / Fluent 2».
 
    Включается атрибутом на <html>:  ?skin=fluent  (см. src/main.tsx).
@@ -467,55 +467,39 @@ html[data-skin='fluent'] ::-webkit-scrollbar-thumb { background: #d1d1d1; backgr
 html[data-skin='fluent'] ::-webkit-scrollbar-thumb:hover { background: #bdbdbd; background-clip: content-box; }
 
 /* ---------------------------------------------------------------- знак KEEPER */
-/* Три полоски «картотеки» проявляются при загрузке, раз в 9 секунд по плитке
-   проходит мягкий световой блик — «сканирование». Уважает reduced motion. */
-html[data-skin='fluent'] .wordmark { align-items: center; }
+/* Логотип — анимация Parsa (lottie-web, SVG). Ниже — раскладка «KEEPER» +
+   подпись в две строки; сама плитка больше не рисуется. */
+html[data-skin='fluent'] .wordmark {
+  align-items: center;
+  gap: 10px;
+}
+html[data-skin='fluent'] .wordmark__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.06;
+  gap: 2px;
+}
+html[data-skin='fluent'] .wordmark__title {
+  font-family: var(--fontFamilyDisplay);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: #242424;
+}
+html[data-skin='fluent'] .wordmark__sub {
+  font-size: 11.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #616161;
+}
 html[data-skin='fluent'] .logo-mark {
-  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
   flex: none;
-  border-radius: 8px;
-  background: #0f6cbd;
-  color: #ffffff;
-  overflow: hidden;
-  box-shadow: var(--shadow2);
-  align-self: center;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
 }
-html[data-skin='fluent'] .logo-mark svg { position: relative; z-index: 1; display: block; }
-html[data-skin='fluent'] .logo-line {
-  transform-origin: left center;
-  animation: logo-line-in 420ms cubic-bezier(.2, .8, .2, 1) backwards;
-}
-html[data-skin='fluent'] .logo-line--1 { animation-delay: 60ms; }
-html[data-skin='fluent'] .logo-line--2 { animation-delay: 150ms; }
-html[data-skin='fluent'] .logo-line--3 { animation-delay: 240ms; }
-@keyframes logo-line-in {
-  from { transform: scaleX(0); opacity: .25; }
-  to { transform: scaleX(1); opacity: 1; }
-}
-html[data-skin='fluent'] .logo-mark__sweep {
-  position: absolute;
-  top: -40%;
-  left: -55%;
-  width: 38%;
-  height: 180%;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .6), transparent);
-  transform: skewX(-18deg);
-  opacity: 0;
-  animation: logo-sweep 9s ease-in-out infinite;
-  animation-delay: 1.2s;
-}
-@keyframes logo-sweep {
-  0%, 76% { transform: translateX(0) skewX(-18deg); opacity: 0; }
-  80% { opacity: 1; }
-  90% { transform: translateX(230%) skewX(-18deg); opacity: 1; }
-  94%, 100% { transform: translateX(230%) skewX(-18deg); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-skin='fluent'] .logo-line { animation: none; }
-  html[data-skin='fluent'] .logo-mark__sweep { animation: none; display: none; }
-}
+html[data-skin='fluent'] .logo-mark svg { display: block; width: 100%; height: 100%; }
