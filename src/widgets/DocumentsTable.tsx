@@ -79,12 +79,6 @@ export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: Docum
 
             <td className="cell-title">
               <b>{item.title}</b>
-              <div className="tag-list" style={{ marginTop: 3 }}>
-                {item.tags.slice(0, 3).map((tag) => (
-                  <span key={tag.id} className="chip chip--static">{tag.name}</span>
-                ))}
-                {item.tags.length > 3 ? <span className="chip chip--static">+{item.tags.length - 3}</span> : null}
-              </div>
             </td>
 
             <td>
