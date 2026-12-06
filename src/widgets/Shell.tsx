@@ -34,6 +34,11 @@ export function Shell() {
   const [serverDown, setServerDown] = useState(false);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
+  // поле в шапке показывает действующий фильтр поиска, в том числе из ссылки
+  useEffect(() => {
+    setSearch(new URLSearchParams(location.search).get('q') || '');
+  }, [location.search]);
+
   // Установка как приложение: браузер сам решает, когда предложить,
   // мы лишь показываем кнопку, если он это предложил
   useEffect(() => {
@@ -136,7 +141,14 @@ export function Shell() {
             className="input"
             placeholder="Поиск по номеру, названию, тегам…  /"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              const value = event.target.value;
+              setSearch(value);
+              // стёрли запрос — фильтр снимается сразу, без Enter
+              if (value.trim() === '' && new URLSearchParams(location.search).has('q')) {
+                navigate('/', { replace: true });
+              }
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 const value = search.trim();
