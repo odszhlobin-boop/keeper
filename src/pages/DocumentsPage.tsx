@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -106,6 +106,19 @@ export function DocumentsPage() {
     setSearchParams(next);
   };
 
+  // Запрос передаётся в просмотрщик только при первом открытии документа из
+  // результатов поиска: повторное открытие начинается с чистого поля поиска.
+  const openedForQuery = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    openedForQuery.current = new Set();
+  }, [q]);
+
+  const openFile = (file: ViewerFile) => {
+    const applyQuery = Boolean(q) && !openedForQuery.current.has(file.id);
+    if (applyQuery) openedForQuery.current.add(file.id);
+    setViewer({ ...file, query: applyQuery ? q : undefined });
+  };
+
   return (
     <>
       <SectionTree
@@ -194,7 +207,7 @@ export function DocumentsPage() {
               query={q || undefined}
               sort={sort}
               order={order}
-              onOpenFile={setViewer}
+              onOpenFile={openFile}
               onSort={(field) => update({
                 sort: field,
                 order: sort === field && order === 'asc' ? 'desc' : 'asc',

@@ -360,6 +360,14 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
     document.querySelectorAll('.viewer__hl').forEach((element) => element.remove());
   }, []);
 
+  // стёрли запрос в поле — значит не ищем: снимаем подсветку сразу
+  useEffect(() => {
+    if (searchTerm.trim().length >= 2) return;
+    setSearchFor('');
+    setActiveMatch(0);
+    clearHighlights();
+  }, [searchTerm, clearHighlights]);
+
   /** Красит вхождения запроса на листе: прямоугольники по текстовым объектам pdf.js. */
   const highlightPage = useCallback(async (pageNumber: number) => {
     clearHighlights();
