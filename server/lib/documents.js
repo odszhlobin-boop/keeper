@@ -1,7 +1,7 @@
-'use strict';
+﻿'use strict';
 
 const db = require('./db');
-const { buildSearchText } = require('./search');
+const { buildSearchText, parseQuery, matchClause, normalize } = require('./search');
 const { todayISO, daysBetweenISO } = require('./dates');
 
 /**
@@ -116,14 +116,12 @@ function toListItem(row) {
     rowVersion: Number(row.row_version),
     isDeleted: Number(row.is_deleted) === 1,
     updatedAt: toTimestamp(row.updated_at),
-    tags: [],
   };
 }
 
 function buildWhere(query, isAdmin) {
   const clauses = ['D.IS_DELETED = ?'];
   const params = [query.trash ? 1 : 0];
-
   if (query.archive) clauses.push('S.IS_ARCHIVED = 1');
   else clauses.push('(S.IS_ARCHIVED = 0 OR S.IS_ARCHIVED IS NULL)');
 
@@ -155,13 +153,6 @@ function buildWhere(query, isAdmin) {
     params.push(query.sectionId, `${query.sectionPath || ''}/`);
   }
 
-  if (query.tagIds && query.tagIds.length > 0) {
-    const placeholders = query.tagIds.map(() => '?').join(', ');
-    clauses.push(
-      `EXISTS (SELECT 1 FROM DOC_TAGS DT WHERE DT.DOCUMENT_ID = D.ID AND DT.TAG_ID IN (${placeholders}))`
-    );
-    params.push(...query.tagIds);
-  }
   if (query.docDateFrom) {
     clauses.push('D.DOC_DATE >= ?');
     params.push(query.docDateFrom);
@@ -171,35 +162,24 @@ function buildWhere(query, isAdmin) {
     params.push(query.docDateTo);
   }
   if (query.q) {
-    // ищем и в атрибутах карточки, и в извлечённом тексте файлов
-    clauses.push(`(D.SEARCH_TEXT CONTAINING ? OR EXISTS (
-        SELECT 1 FROM DOC_TEXT DT WHERE DT.DOCUMENT_ID = D.ID AND DT.CONTENT CONTAINING ?))`);
-    const needle = String(query.q).toUpperCase();
-    params.push(needle, needle);
+    // Запрос разбирается на слова и фразы: каждое слово должно встретиться
+    // (где угодно в документе), фраза — целиком, «-слово» — исключает.
+    const scope = query.scope === 'meta' ? 'meta' : 'full';
+    const { terms, phrases, excluded } = parseQuery(query.q);
+
+    for (const value of [...terms, ...phrases]) {
+      const clause = matchClause(value, scope);
+      clauses.push(clause.sql);
+      params.push(...clause.params);
+    }
+    for (const value of excluded) {
+      const clause = matchClause(value, scope);
+      clauses.push(`NOT (${clause.sql})`);
+      params.push(...clause.params);
+    }
   }
 
   return { sql: ' WHERE ' + clauses.join(' AND '), params };
-}
-
-async function attachTags(items) {
-  if (items.length === 0) return items;
-  const ids = items.map((item) => item.id);
-  const placeholders = ids.map(() => '?').join(', ');
-  const rows = await db.query(
-    `SELECT DT.DOCUMENT_ID, T.ID, T.NAME
-       FROM DOC_TAGS DT JOIN TAGS T ON T.ID = DT.TAG_ID
-      WHERE DT.DOCUMENT_ID IN (${placeholders})
-      ORDER BY T.NAME`,
-    ids
-  );
-  const byDocument = new Map();
-  for (const row of rows) {
-    const key = Number(row.document_id);
-    if (!byDocument.has(key)) byDocument.set(key, []);
-    byDocument.get(key).push({ id: Number(row.id), name: row.name });
-  }
-  for (const item of items) item.tags = byDocument.get(item.id) || [];
-  return items;
 }
 
 async function listDocuments(query, isAdmin) {
@@ -222,18 +202,22 @@ async function listDocuments(query, isAdmin) {
     ? sortColumn + ' IS NULL, '
     : '';
 
-  // Поиск: сначала точное совпадение номера, потом вхождение номера, затем
-  // название, и только потом документы, где запрос встречается в тексте.
-  const needle = query.q ? String(query.q).trim().toUpperCase() : '';
-  const byRelevance = Boolean(needle) && (!query.sort || query.sort === 'relevance');
-  const orderSql = byRelevance
-    ? `CASE
-         WHEN UPPER(D.REG_NUMBER) = ? THEN 0
-         WHEN UPPER(D.REG_NUMBER) CONTAINING ? THEN 1
-         WHEN UPPER(D.TITLE) CONTAINING ? THEN 2
-         ELSE 3 END, D.REG_NUMBER, D.ID`
-    : `${nullsLast}${sortColumn} ${direction}, D.ID`;
-  const orderParams = byRelevance ? [needle, needle, needle] : [];
+  // Поиск: сначала документы, где слово запроса есть в номере, затем — где
+  // в названии (чем больше слов совпало, тем выше), остальные — по тексту.
+  const search = query.q ? parseQuery(query.q) : { terms: [], phrases: [], excluded: [] };
+  const searchWords = [...search.terms, ...search.phrases].map((word) => normalize(word));
+  const byRelevance = searchWords.length > 0 && (!query.sort || query.sort === 'relevance');
+
+  let orderSql;
+  let orderParams = [];
+  if (byRelevance) {
+    const regScore = searchWords.map(() => '(CASE WHEN UPPER(D.REG_NUMBER) CONTAINING ? THEN 1 ELSE 0 END)').join(' + ');
+    const titleScore = searchWords.map(() => '(CASE WHEN UPPER(D.TITLE) CONTAINING ? THEN 1 ELSE 0 END)').join(' + ');
+    orderSql = `(${regScore}) DESC, (${titleScore}) DESC, D.REG_NUMBER, D.ID`;
+    orderParams = [...searchWords, ...searchWords];
+  } else {
+    orderSql = `${nullsLast}${sortColumn} ${direction}, D.ID`;
+  }
 
   const rows = await db.query(
     `${SELECT_BASE}${where.sql} ORDER BY ${orderSql} ROWS ? TO ?`,
@@ -241,14 +225,15 @@ async function listDocuments(query, isAdmin) {
   );
 
   const items = rows.map(toListItem);
-  await attachTags(items);
 
   // Откуда совпадение: номер, название или только текст документа.
-  if (needle) {
+  if (searchWords.length > 0) {
     for (const item of items) {
-      const reg = String(item.regNumber || '').toUpperCase();
-      const title = String(item.title || '').toUpperCase();
-      item.matchType = reg.includes(needle) ? 'number' : title.includes(needle) ? 'title' : 'text';
+      const reg = normalize(item.regNumber || '');
+      const title = normalize(item.title || '');
+      const inReg = searchWords.some((word) => reg.includes(word));
+      const inTitle = searchWords.some((word) => title.includes(word));
+      item.matchType = inReg ? 'number' : inTitle ? 'title' : 'text';
     }
   }
 
@@ -259,7 +244,6 @@ async function getDocument(id) {
   const row = await db.queryOne(`${SELECT_BASE} WHERE D.ID = ?`, [id]);
   if (!row) return null;
   const item = toListItem(row);
-  await attachTags([item]);
 
   const [files, history] = await Promise.all([
     db.query(
@@ -363,18 +347,12 @@ async function rebuildSearchText(documentId) {
   );
   if (!row) return;
 
-  const tagRows = await db.query(
-    'SELECT T.NAME FROM DOC_TAGS DT JOIN TAGS T ON T.ID = DT.TAG_ID WHERE DT.DOCUMENT_ID = ?',
-    [documentId]
-  );
-
   const text = buildSearchText({
     regNumber: row.reg_number || '',
     title: row.title,
     annotation: row.annotation,
     keywords: row.keywords,
     sectionName: row.section_name,
-    tagNames: tagRows.map((tag) => tag.name),
   });
 
   await db.execute('UPDATE DOCUMENTS SET SEARCH_TEXT = ? WHERE ID = ?', [text, documentId]);

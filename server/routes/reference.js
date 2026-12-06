@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -211,41 +211,6 @@ router.delete('/reference/sections/:id', ADMIN, async (req, res, next) => {
   }
 });
 
-// ---------------------------------------------------------------- теги
-router.get('/reference/tags', async (_req, res, next) => {
-  try {
-    const rows = await db.query('SELECT ID, NAME FROM TAGS ORDER BY NAME');
-    res.json(rows.map((row) => ({ id: Number(row.id), name: row.name })));
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.post('/reference/tags', ADMIN, async (req, res, next) => {
-  try {
-    const name = v.str(req.body.name, 'name', { required: true, max: 100 });
-    const norm = name.toUpperCase();
-    const existing = await db.queryOne('SELECT ID, NAME FROM TAGS WHERE NORM_NAME = ?', [norm]);
-    if (existing) return res.json({ id: Number(existing.id), name: existing.name });
-    const inserted = await db.queryOne('INSERT INTO TAGS (NAME, NORM_NAME) VALUES (?, ?) RETURNING ID', [name, norm]);
-    res.status(201).json({ id: Number(inserted.id), name });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.delete('/reference/tags/:id', ADMIN, async (req, res, next) => {
-  try {
-    const id = v.int(req.params.id, 'id', { required: true });
-    const row = await db.queryOne('SELECT ID FROM TAGS WHERE ID = ?', [id]);
-    if (!row) throw notFound('Тег не найден');
-    await db.execute('DELETE FROM TAGS WHERE ID = ?', [id]);
-    res.json({ ok: true });
-  } catch (error) {
-    next(error);
-  }
-});
-
 // ---------------------------------------------------------------- всё сразу
 router.get('/reference/bundle', async (req, res, next) => {
   try {
@@ -266,10 +231,8 @@ router.get('/reference/bundle', async (req, res, next) => {
       else roots.push(item);
     }
 
-    const tags = await db.query('SELECT ID, NAME FROM TAGS ORDER BY NAME');
     res.json({
       sections: roots,
-      tags: tags.map((row) => ({ id: Number(row.id), name: row.name })),
       sectionColors: SECTION_COLORS,
       sectionIcons: SECTION_ICONS,
     });

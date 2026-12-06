@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 /**
  * KEEPER — сервер приложения.
@@ -33,6 +33,10 @@ app.use((req, res, next) => {
     + "img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'"
   );
   if (!req.path.startsWith('/api')) res.setHeader('Cache-Control', 'no-store');
+  // любая запись в картотеку делает кэш поиска неактуальным
+  if (req.method !== 'GET' && req.method !== 'HEAD' && req.path.startsWith('/api')) {
+    require('./lib/searchCache').clear();
+  }
   next();
 });
 

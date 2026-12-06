@@ -1,4 +1,4 @@
-import type { AuditDto } from './api';
+﻿import type { AuditDto } from './api';
 import { formatBytes, formatDate, plural } from './lib';
 
 /**
@@ -21,10 +21,6 @@ function num(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-function list(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
-}
-
 function pagesLabel(count: number): string {
   return `${count} ${plural(count, ['страница', 'страницы', 'страниц'])}`;
 }
@@ -45,11 +41,9 @@ export function describeAudit(entry: AuditDto): HistoryText {
   switch (entry.action) {
     case 'IMPORT_DOCUMENT': {
       const pages = num(payload.pages);
-      const tags = list(payload.tags);
       const facts: string[] = [];
       if (regNumber) facts.push(regNumber);
       if (pages) facts.push(pagesLabel(pages));
-      if (tags.length) facts.push(`теги: ${tags.join(', ')}`);
       if (facts.length) details.push(facts.join(' · '));
       if (file) details.push(`Файл: ${file}`);
       return { title: 'Документ добавлен импортом из папки', details };

@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -143,12 +143,6 @@ export function DocumentPage() {
               <dd className="mono">{document.files.length}</dd>
             </div>
           </dl>
-
-          {document.tags.length > 0 ? (
-            <div className="tag-list" style={{ marginTop: 14 }}>
-              {document.tags.map((tag) => <span key={tag.id} className="chip chip--static">{tag.name}</span>)}
-            </div>
-          ) : null}
         </div>
 
         {active ? (

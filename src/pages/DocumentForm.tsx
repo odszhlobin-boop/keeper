@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import {
-  useCreateDocumentMutation, useCreateTagMutation, useGetBundleQuery,
+  useCreateDocumentMutation, useGetBundleQuery,
   useUpdateDocumentMutation,
   type DocumentFull, type SectionNode,
 } from '../shared/api';
@@ -25,7 +25,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
   const { data: bundle } = useGetBundleQuery();
   const [createDocument, createState] = useCreateDocumentMutation();
   const [updateDocument, updateState] = useUpdateDocumentMutation();
-  const [createTag] = useCreateTagMutation();
 
   const [regNumber, setRegNumber] = useState('');
   const [title, setTitle] = useState('');
@@ -35,8 +34,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
   const [validUntil, setValidUntil] = useState('');
   const [keywords, setKeywords] = useState('');
   const [notes, setNotes] = useState('');
-  const [tagIds, setTagIds] = useState<number[]>([]);
-  const [newTag, setNewTag] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +50,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
     setValidUntil(initial?.validUntil || '');
     setKeywords(initial?.keywords || '');
     setNotes(initial?.notes || '');
-    setTagIds((initial?.tags || []).map((tag) => tag.id));
   }, [open, initial]);
 
   const sections = flatten(bundle?.sections || []);
@@ -80,7 +76,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
             validUntil: validUntil || null,
             keywords: keywords || null,
             notes: notes || null,
-            tagIds,
             rowVersion: initial.rowVersion,
           },
         }).unwrap();
@@ -97,7 +92,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
         if (validUntil) form.append('validUntil', validUntil);
         if (keywords) form.append('keywords', keywords);
         if (notes) form.append('notes', notes);
-        for (const id of tagIds) form.append('tagIds', String(id));
         if (file) form.append('file', file);
 
         await createDocument(form).unwrap();
@@ -110,17 +104,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
     }
   };
 
-  const addTag = async () => {
-    const name = newTag.trim();
-    if (!name) return;
-    try {
-      const tag = await createTag({ name }).unwrap();
-      setTagIds((current) => (current.includes(tag.id) ? current : [...current, tag.id]));
-      setNewTag('');
-    } catch {
-      toast('Не удалось создать тег', 'error');
-    }
-  };
 
   return (
     <Modal
@@ -169,35 +152,6 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
       </Field>
       <Field label="Ключевые слова" htmlFor="doc-keywords" hint="Через точку с запятой">
         <Input id="doc-keywords" value={keywords} onChange={(event) => setKeywords(event.target.value)} />
-      </Field>
-
-      <Field label="Теги">
-        <div className="tag-list" style={{ marginBottom: 8 }}>
-          {(bundle?.tags || []).map((tag) => {
-            const selected = tagIds.includes(tag.id);
-            return (
-              <button
-                key={tag.id}
-                type="button"
-                className={`chip${selected ? ' chip--active' : ''}`}
-                onClick={() => setTagIds((current) => (
-                  selected ? current.filter((id) => id !== tag.id) : [...current, tag.id]
-                ))}
-              >
-                {tag.name}
-              </button>
-            );
-          })}
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Input
-            placeholder="Новый тег"
-            value={newTag}
-            onChange={(event) => setNewTag(event.target.value)}
-            onKeyDown={(event) => { if (event.key === 'Enter') void addTag(); }}
-          />
-          <Button onClick={() => void addTag()}>Добавить</Button>
-        </div>
       </Field>
 
       {!initial ? (

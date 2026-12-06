@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * Импорт папки с текстовыми PDF в один раздел картотеки.
@@ -6,9 +6,9 @@
  *   node server/scripts/import-stp-text.js --dir "D:\DSH\СТП_текст"
  *   node server/scripts/import-stp-text.js --dir "..." --replace --apply
  *
- * Без --apply показывает план: номер, наименование, страницы, теги.
- * С --apply копирует файлы в хранилище, создаёт карточки, извлекает текст, ставит теги.
- * --replace предварительно удаляет все документы, разделы и теги (чистый старт).
+ * Без --apply показывает план: номер, наименование, страницы.
+ * С --apply копирует файлы в хранилище, создаёт карточки, извлекает текст.
+ * --replace предварительно удаляет все документы и разделы (чистый старт).
  * --section задаёт имя раздела (по умолчанию «СТП на рабочем месте диспетчера»).
  *
  * Документы создаются бессрочными: без даты ввода в действие и без срока.
@@ -161,96 +161,6 @@ function parseName(base, syntheticIndex) {
   return { ...result, title: normalizeCase(result.title) };
 }
 
-// ---------------------------------------------------------------- теги
-
-/**
- * Темы документа. Порядок важен только при равенстве баллов: выше — точнее.
- * Баллы: совпадение в наименовании — 5, в тексте — до 3.
- */
-const TAG_RULES = [
-  ['релейная защита и автоматика', /релейн|противоаварийн|автоматик[аи](?![а-яё])|рза(?![а-яё])/i],
-  ['оперативно-диспетчерское управление', /диспетчер|оперативн|переключен|оду(?![а-яё])|ликвидац|нештатн/i],
-  ['электрические сети и подстанции', /электроустановк|электрическ[а-яё]*\s+сет|подстанц|распределительн|напряжени/i],
-  ['воздушные линии', /воздушн[а-яё]*\s+лини|линии электропередачи|лэп(?![а-яё])|опор[аы](?![а-яё])/i],
-  ['заземление и изоляция', /заземлен|нейтрал|изоляц|элегаз/i],
-  ['трансформаторы и масла', /трансформатор|масл|реактор/i],
-  ['аккумуляторные батареи', /аккумулятор/i],
-  ['пожарная безопасность', /пожар|тушени|пожаротуш|огнетуш/i],
-  ['охрана труда', /несчастн|травм|индивидуальн[а-яё]*\s+защит|термическ|электробезопасн/i],
-  ['персонал и обучение', /персонал|трениров|обучен|квалификац/i],
-  ['ремонт и техническое обслуживание', /ремонт|техническ[а-яё]*\s+обслуж|обслуживан|норм[аы]\s+времени/i],
-  ['испытания и диагностика', /испытан|диагност|контрол[ья](?![а-яё])|измерени|инфракрасн/i],
-  ['проектирование и нормы', /проектирован|норм[аы](?![а-яё])|норматив/i],
-  ['учёт нарушений и аварий', /расследован|учет|учёт|нарушен|отказ|авари|инцидент/i],
-  ['техническая документация', /документац|ведени[ея]\s+документ|схем[аы](?![а-яё])|паспорт/i],
-  ['информационные модели и системы', /модел|классификатор|информационн|автоматизированн|систем[аы](?![а-яё])/i],
-  ['энергосбережение и топливо', /энергосбереж|топлив|экономи[ия]/i],
-  ['безопасность и защита', /безопасн|чрезвычайн|защит[а-яё]*\s+населени/i],
-  ['качество электроэнергии', /качеств/i],
-  ['эксплуатация оборудования', /эксплуатац|техническ[а-яё]*\s+состояни/i],
-  ['метрология и измерения', /метролог|поверк|калибровк|прибор[аы](?![а-яё])/i],
-];
-
-/** Вид документа — ставится всегда: по нему удобно фильтровать. */
-const TYPE_TAGS = [
-  [/^изменени[ея]\s/i, 'изменение'],
-  [/инструкц/i, 'инструкция'],
-  [/правил/i, 'правила'],
-  [/методич/i, 'методические указания'],
-  [/положени/i, 'положение'],
-  [/классификатор/i, 'классификатор'],
-  [/постановлени/i, 'постановление'],
-  [/норм[аы](?![а-яё])/i, 'нормы'],
-  [/указани/i, 'указания'],
-  [/стандарт/i, 'стандарт'],
-  [/приказ/i, 'приказ'],
-];
-
-/**
- * Сколько тегов положено документу: вид + темы по объёму.
- * До 20 страниц — 2, до 60 — 3, до 150 — 4, крупнее — 5.
- */
-function tagsBudget(pages) {
-  if (pages <= 60) return 3;
-  if (pages <= 150) return 4;
-  return 5;
-}
-
-/** Вид документа по наименованию (для тега и как запасной вариант). */
-function typeTag(title) {
-  const match = TYPE_TAGS.find(([pattern]) => pattern.test(title));
-  return match ? match[1] : null;
-}
-
-/** Подбор тегов: вид документа + темы, взвешенные по наименованию и тексту. */
-function pickTags(title, text, pages) {
-  const budget = tagsBudget(pages);
-  const type = typeTag(title);
-  const chosen = type ? [type] : [];
-
-  const scored = [];
-  const sample = String(text || '').slice(0, 30000);
-
-  for (const [tag, pattern] of TAG_RULES) {
-    let score = 0;
-    const titleMatches = title.match(new RegExp(pattern.source, 'gi'));
-    if (titleMatches) score += titleMatches.length * 5;
-    const textMatches = sample.match(new RegExp(pattern.source, 'gi'));
-    // одно упоминание в тексте — ещё не тема: считаем от двух попаданий
-    if (textMatches) score += Math.min(2, Math.floor(textMatches.length / 2));
-    if (score > 0) scored.push({ tag, score });
-  }
-
-  scored.sort((a, b) => b.score - a.score);
-  for (const item of scored) {
-    if (chosen.length >= budget) break;
-    if (!chosen.includes(item.tag)) chosen.push(item.tag);
-  }
-
-  if (chosen.length === 0) chosen.push('прочее');
-  return chosen;
-}
-
 // ---------------------------------------------------------------- страницы
 
 async function countPages(filePath) {
@@ -272,65 +182,16 @@ async function countPages(filePath) {
  * Пересчёт тегов по уже сохранённому тексту: файлы не трогаем, извлечение
  * не повторяем. Полезно, когда поменялись правила подбора тегов.
  */
-async function retagAll(apply) {
-  const rows = await db.query(
-    `SELECT D.ID, D.REG_NUMBER, D.TITLE,
-            CAST(SUBSTRING(T.CONTENT FROM 1 FOR 8000) AS VARCHAR(8000)) AS SAMPLE,
-            T.PAGE_COUNT
-       FROM DOCUMENTS D
-       LEFT JOIN DOC_TEXT T ON T.DOCUMENT_ID = D.ID
-      WHERE D.IS_DELETED = 0
-      ORDER BY D.ID`
-  );
-
-  let changed = 0;
-  for (const row of rows) {
-    const title = row.title || '';
-    const pages = Number(row.page_count) || 0;
-    const sample = typeof row.sample === 'string' ? row.sample : '';
-    const tags = pickTags(title, sample, pages).slice().sort();
-
-    const current = await db.query(
-      `SELECT T.NAME FROM DOC_TAGS DT JOIN TAGS T ON T.ID = DT.TAG_ID
-        WHERE DT.DOCUMENT_ID = ? ORDER BY T.NAME`,
-      [row.id]
-    );
-    const before = current.map((item) => item.name).sort();
-    const same = before.length === tags.length && before.every((name, index) => name === tags[index]);
-    if (same) continue;
-
-    changed += 1;
-    console.log(`  ${apply ? '~' : '·'} ${row.reg_number}: ${tags.join(', ')}`);
-    if (!apply) continue;
-
-    await db.execute('DELETE FROM DOC_TAGS WHERE DOCUMENT_ID = ?', [row.id]);
-    for (const tag of tags) {
-      const tagId = await ensureTag(tag);
-      await db.execute('INSERT INTO DOC_TAGS (DOCUMENT_ID, TAG_ID) VALUES (?, ?)', [row.id, tagId]);
-    }
-  }
-
-  if (apply) {
-    // теги, на которые больше никто не ссылается, убираем из справочника
-    await db.execute('DELETE FROM TAGS WHERE ID NOT IN (SELECT DISTINCT TAG_ID FROM DOC_TAGS)');
-    const left = await db.query('SELECT COUNT(*) AS CNT FROM TAGS');
-    console.log(`тегов в справочнике: ${Number(left[0].cnt)}`);
-  }
-  console.log(`документов к обновлению: ${changed} из ${rows.length}`);
-}
-
 async function wipeAll(log) {
   const fileRows = await db.query('SELECT ID, STORED_PATH FROM DOC_FILES');
   for (const row of fileRows) filesService.removeStored(row.stored_path);
   log(`  удалено файлов с диска: ${fileRows.length}`);
 
   await db.execute('DELETE FROM DOC_FILES');
-  await db.execute('DELETE FROM DOC_TAGS');
   await db.execute('DELETE FROM DOC_TEXT');
   await db.execute('DELETE FROM DOCUMENTS');
   await db.execute('DELETE FROM SECTIONS');
-  await db.execute('DELETE FROM TAGS');
-  log('  очищены таблицы: DOC_FILES, DOC_TAGS, DOC_TEXT, DOCUMENTS, SECTIONS, TAGS');
+  log('  очищены таблицы: DOC_FILES, DOC_TEXT, DOCUMENTS, SECTIONS');
 }
 
 async function createSection(name) {
@@ -344,13 +205,6 @@ async function createSection(name) {
   return id;
 }
 
-async function ensureTag(name) {
-  const norm = name.toUpperCase();
-  const existing = await db.queryOne('SELECT ID FROM TAGS WHERE NORM_NAME = ?', [norm]);
-  if (existing) return Number(existing.id);
-  const inserted = await db.queryOne('INSERT INTO TAGS (NAME, NORM_NAME) VALUES (?, ?) RETURNING ID', [name, norm]);
-  return Number(inserted.id);
-}
 
 async function importFile(filePath, sectionId, syntheticIndex, log) {
   const fileName = path.basename(filePath);
@@ -381,33 +235,21 @@ async function importFile(filePath, sectionId, syntheticIndex, log) {
   await documentsService.saveDocumentText(documentId, extraction);
   await documentsService.rebuildSearchText(documentId);
 
-  const tags = pickTags(title, extraction.text, pages);
-  for (const tag of tags) {
-    const tagId = await ensureTag(tag);
-    await db.execute('INSERT INTO DOC_TAGS (DOCUMENT_ID, TAG_ID) VALUES (?, ?)', [documentId, tagId]);
-  }
-
   await audit.writeAudit({
     action: 'IMPORT_DOCUMENT',
     entity: 'DOCUMENT',
     entityId: documentId,
     documentId,
-    payload: { regNumber: parsed.reg, title, pages, file: fileName, tags },
+    payload: { regNumber: parsed.reg, title, pages, file: fileName },
   });
 
-  log(`  + ${parsed.reg} — ${title.slice(0, 60)} (${pages} стр., ${tags.join(', ')})`);
-  return { documentId, pages, tags };
+  log(`  + ${parsed.reg} — ${title.slice(0, 60)} (${pages} стр.)`);
+  return { documentId, pages };
 }
 
 // ---------------------------------------------------------------- запуск
 
 (async () => {
-  if (process.argv.includes('--retag')) {
-    console.log(`[retag] пересчёт тегов по сохранённому тексту, режим: ${APPLY ? 'применить' : 'план'}`);
-    await retagAll(APPLY);
-    process.exit(0);
-  }
-
   if (!DIR || !fs.existsSync(DIR)) {
     console.error('[import] укажите существующую папку: --dir "D:\\DSH\\СТП_текст"');
     process.exit(1);
@@ -442,17 +284,15 @@ async function importFile(filePath, sectionId, syntheticIndex, log) {
     } else {
       seen.set(parsed.reg, fileName);
     }
-    const tags = pickTags(parsed.title || base, '', pages);
-    plan.push({ fileName, reg: parsed.reg, title: parsed.title || base, pages, tags });
+    plan.push({ fileName, reg: parsed.reg, title: parsed.title || base, pages });
   }
 
-  console.log('\n№   СТР  НОМЕР                              НАИМЕНОВАНИЕ / ТЕГИ');
+  console.log('\n№   СТР  НОМЕР                              НАИМЕНОВАНИЕ');
   console.log('-'.repeat(120));
   plan.forEach((item, index) => {
     console.log(
       `${String(index + 1).padStart(2)}  ${String(item.pages).padStart(4)}  ${item.reg.padEnd(34)} ${item.title.slice(0, 60)}`
     );
-    console.log(`${' '.repeat(42)}теги: ${item.tags.join(' · ')}`);
   });
   console.log('-'.repeat(120));
   console.log(`всего: ${plan.length} документов, ${plan.reduce((sum, item) => sum + item.pages, 0)} страниц`);
@@ -492,8 +332,6 @@ async function importFile(filePath, sectionId, syntheticIndex, log) {
   console.log('\n' + '='.repeat(60));
   console.log(`импортировано: ${imported} из ${plan.length}`);
   console.log(`раздел: «${SECTION_NAME}» (#${sectionId})`);
-  const tags = await db.query('SELECT COUNT(*) AS CNT FROM TAGS');
-  console.log(`тегов в справочнике: ${Number(tags[0].cnt)}`);
   process.exit(0);
 })().catch((error) => {
   console.error('[import] ОШИБКА:', error.message);

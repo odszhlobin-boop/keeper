@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -39,6 +39,8 @@ export function DocumentsPage() {
   const q = searchParams.get('q') || '';
   const sectionId = Number(searchParams.get('sectionId')) || null;
   const validity = searchParams.get('validity') || '';
+  // meta — только реквизиты карточки (быстро), full — ещё и текст файлов
+  const scope = searchParams.get('scope') === 'meta' ? 'meta' : 'full';
   // при поиске по умолчанию сначала точные совпадения, а не алфавит
   const sort = searchParams.get('sort') || (q ? 'relevance' : 'regNumber');
   const order = (searchParams.get('order') as 'asc' | 'desc') || 'asc';
@@ -48,7 +50,7 @@ export function DocumentsPage() {
   const flatSections = flatten(bundle?.sections || []);
 
   // Лента без страниц: копим загруженное и подгружаем следующую порцию у края.
-  const filterKey = JSON.stringify([q, sectionId, validity, sort, order]);
+  const filterKey = JSON.stringify([q, sectionId, validity, scope, sort, order]);
   const [pageNo, setPageNo] = useState(1);
   const [items, setItems] = useState<DocumentListItem[]>([]);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -57,6 +59,7 @@ export function DocumentsPage() {
     q: q || undefined,
     sectionId: sectionId || undefined,
     validity: validity || undefined,
+    scope: scope === 'meta' ? 'meta' : undefined,
     _page: pageNo,
     _limit: PAGE_SIZE,
     sort,
@@ -146,6 +149,16 @@ export function DocumentsPage() {
               </Chip>
             ))}
           </div>
+          {q ? (
+            <div className="tag-list toolbar__scope" title="Где искать: только номер, название и ключевые слова — или ещё и текст файлов">
+              <Chip active={scope === 'full'} onClick={() => update({ scope: undefined })}>
+                С текстом
+              </Chip>
+              <Chip active={scope === 'meta'} onClick={() => update({ scope: 'meta' })}>
+                Только реквизиты
+              </Chip>
+            </div>
+          ) : null}
           <div className="toolbar__spacer" />
           {q ? (
             <span className="muted toolbar__query">Поиск: «{q}»</span>

@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -24,7 +24,7 @@ router.get('/search', async (req, res, next) => {
 router.get('/search/suggest', async (req, res, next) => {
   try {
     const q = v.str(req.query.q, 'q', { max: 100 });
-    if (!q || q.length < 2) return res.json({ documents: [], tags: [], sections: [] });
+    if (!q || q.length < 2) return res.json({ documents: [], sections: [] });
     const upper = q.toUpperCase();
 
     const documents = await db.query(
@@ -38,10 +38,6 @@ router.get('/search/suggest', async (req, res, next) => {
       [upper]
     );
 
-    const tags = await db.query(
-      'SELECT ID, NAME FROM TAGS WHERE NORM_NAME CONTAINING ? ORDER BY NAME ROWS 5',
-      [upper]
-    );
 
     const sections = await db.query(
       `SELECT ID, NAME FROM SECTIONS
@@ -55,7 +51,6 @@ router.get('/search/suggest', async (req, res, next) => {
       documents: documents.map((row) => ({
         id: Number(row.id), regNumber: row.reg_number, title: row.title,
       })),
-      tags: tags.map((row) => ({ id: Number(row.id), name: row.name })),
       sections: sections.map((row) => ({ id: Number(row.id), name: row.name })),
     });
   } catch (error) {

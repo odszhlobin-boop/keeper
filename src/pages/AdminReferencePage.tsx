@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
-  useCreateSectionMutation, useCreateTagMutation, useDeleteSectionMutation, useDeleteTagMutation,
+  useCreateSectionMutation, useDeleteSectionMutation,
   useGetBundleQuery, useUpdateSectionMutation,
   type SectionNode,
 } from '../shared/api';
@@ -23,8 +23,6 @@ export function AdminReferencePage() {
   const [createSection, createState] = useCreateSectionMutation();
   const [updateSection, updateState] = useUpdateSectionMutation();
   const [deleteSection] = useDeleteSectionMutation();
-  const [createTag] = useCreateTagMutation();
-  const [deleteTag] = useDeleteTagMutation();
   const confirm = useConfirm();
 
   const sections = flatten(bundle?.sections || []);
@@ -217,70 +215,7 @@ export function AdminReferencePage() {
           </div>
         </div>
       </div>
-
-      <div className="panel" style={{ marginTop: 12 }}>
-        <h2 className="panel__title">Теги</h2>
-        <TagsPanel
-          items={bundle?.tags || []}
-          onAdd={async (value) => { await createTag({ name: value }).unwrap(); }}
-          onDelete={async (id) => { await deleteTag(id).unwrap(); }}
-        />
-      </div>
     </section>
   );
 }
 
-function TagsPanel({ items, onAdd, onDelete }: {
-  items: Array<{ id: number; name: string }>;
-  onAdd: (value: string) => Promise<unknown>;
-  onDelete: (id: number) => Promise<unknown>;
-}) {
-  const [value, setValue] = useState('');
-
-  const add = async () => {
-    const text = value.trim();
-    if (!text) return;
-    try {
-      await onAdd(text);
-      setValue('');
-    } catch (error) {
-      toast((error as { data?: { error?: string } })?.data?.error || 'Не удалось добавить', 'error');
-    }
-  };
-
-  return (
-    <>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 10, maxWidth: 420 }}>
-        <Input
-          placeholder="Новый тег"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-          onKeyDown={(event) => { if (event.key === 'Enter') void add(); }}
-        />
-        <Button onClick={() => void add()}>Добавить</Button>
-      </div>
-      <div className="tag-list">
-        {items.map((item) => (
-          <span key={item.id} className="chip chip--static">
-            {item.name}
-            <button
-              type="button"
-              className="iconbtn"
-              style={{ width: 16, height: 16 }}
-              aria-label={`Удалить ${item.name}`}
-              onClick={async () => {
-                try {
-                  await onDelete(item.id);
-                } catch (error) {
-                  toast((error as { data?: { error?: string } })?.data?.error || 'Не удалось удалить', 'error');
-                }
-              }}
-            >
-              ×
-            </button>
-          </span>
-        ))}
-      </div>
-    </>
-  );
-}

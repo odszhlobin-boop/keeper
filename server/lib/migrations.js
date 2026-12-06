@@ -150,6 +150,15 @@ const migrations = [
       `ALTER TABLE DOCUMENTS ALTER COLUMN REG_NUMBER DROP NOT NULL`,
     ],
   },
+  {
+    version: 7,
+    name: 'drop tags',
+    statements: [
+      // Теги выведены из продукта: темы задают разделы, а содержимое — поиск.
+      `DROP TABLE DOC_TAGS`,
+      `DROP TABLE TAGS`,
+    ],
+  },
 ];
 
 module.exports = migrations;

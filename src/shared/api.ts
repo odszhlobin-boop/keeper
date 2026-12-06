@@ -1,14 +1,9 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+﻿import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { getAdminToken } from './lib';
 
 const baseUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`;
 
 export type ValidityState = 'expired' | 'expiring' | 'active' | 'perpetual' | 'cancelled';
-
-export interface TagDto {
-  id: number;
-  name: string;
-}
 
 export interface SectionRef {
   id: number;
@@ -79,7 +74,6 @@ export interface DocumentListItem {
   /** при поиске: где нашлось — номер, название или только текст документа */
   matchType?: 'number' | 'title' | 'text';
   updatedAt: string | null;
-  tags: TagDto[];
 }
 
 export interface DocumentTextInfo {
@@ -113,7 +107,6 @@ export interface ValidityQueueDto {
 
 export interface BundleDto {
   sections: SectionNode[];
-  tags: TagDto[];
   sectionColors: string[];
   sectionIcons: string[];
 }
@@ -239,14 +232,6 @@ export const api = createApi({
       query: (id) => ({ url: `/reference/sections/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Reference', 'Documents'],
     }),
-    createTag: build.mutation<{ id: number; name: string }, { name: string }>({
-      query: (body) => ({ url: '/reference/tags', method: 'POST', body }),
-      invalidatesTags: ['Reference'],
-    }),
-    deleteTag: build.mutation<{ ok: boolean }, number>({
-      query: (id) => ({ url: `/reference/tags/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Reference'],
-    }),
 
     // ---- статистика и аудит
     getSummary: build.query<SummaryDto, void>({
@@ -295,8 +280,6 @@ export const {
   useCreateSectionMutation,
   useUpdateSectionMutation,
   useDeleteSectionMutation,
-  useCreateTagMutation,
-  useDeleteTagMutation,
   useGetSummaryQuery,
   useGetAuditQuery,
   useElevateMutation,

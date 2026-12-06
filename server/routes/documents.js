@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -8,6 +8,7 @@ const audit = require('../lib/audit');
 const filesService = require('../lib/files');
 const { extractPdfText } = require('../lib/pdfText');
 const documentsService = require('../lib/documents');
+const searchCache = require('../lib/searchCache');
 const { badRequest, notFound, conflict, ruleViolation } = require('../lib/errors');
 
 const router = express.Router();
@@ -27,20 +28,6 @@ async function regNumberTaken(regNumber, excludeId) {
     excludeId ? [regNumber, excludeId] : [regNumber]
   );
   return row ? Number(row.id) : null;
-}
-
-async function ensureTags(tagIds) {
-  for (const tagId of tagIds) {
-    const row = await db.queryOne('SELECT ID FROM TAGS WHERE ID = ?', [tagId]);
-    if (!row) throw badRequest(`Тег ${tagId} не найден`, { field: 'tagIds' });
-  }
-}
-
-async function replaceTags(documentId, tagIds) {
-  await db.execute('DELETE FROM DOC_TAGS WHERE DOCUMENT_ID = ?', [documentId]);
-  for (const tagId of tagIds) {
-    await db.execute('INSERT INTO DOC_TAGS (DOCUMENT_ID, TAG_ID) VALUES (?, ?)', [documentId, tagId]);
-  }
 }
 
 function assertDates(effectiveDate, validUntil) {
@@ -63,8 +50,19 @@ function cleanupTemp(file) {
 router.get('/documents', async (req, res, next) => {
   try {
     const query = buildQuery(req.query);
-    const result = await documentsService.listDocuments(query, Boolean(req.isAdmin));
+    const isAdmin = Boolean(req.isAdmin);
+    const cacheKey = searchCache.key(['list', query, isAdmin]);
+    const cached = searchCache.get(cacheKey);
+    if (cached) {
+      res.setHeader('X-Total-Count', String(cached.total));
+      res.setHeader('X-Cache', 'HIT');
+      return res.json(cached.items);
+    }
+
+    const result = await documentsService.listDocuments(query, isAdmin);
+    searchCache.set(cacheKey, result);
     res.setHeader('X-Total-Count', String(result.total));
+    res.setHeader('X-Cache', 'MISS');
     res.json(result.items);
   } catch (error) {
     next(error);
@@ -132,11 +130,9 @@ router.post('/documents', ADMIN, maybeFile, async (req, res, next) => {
     const validUntil = v.date(body.validUntil, 'validUntil');
     const keywords = v.str(body.keywords, 'keywords', { max: 1000 });
     const notes = v.str(body.notes, 'notes', { max: 2000 });
-    const tagIds = v.idList(body.tagIds, 'tagIds');
 
     assertDates(effectiveDate, validUntil);
     await assertSection(sectionId);
-    await ensureTags(tagIds);
 
     // Номер не уникален: одинаковые номера бывают у переизданий и приложений.
     // Проверка checkRegNumber осталась для подсказки в интерфейсе.
@@ -149,7 +145,6 @@ router.post('/documents', ADMIN, maybeFile, async (req, res, next) => {
     );
     const documentId = Number(inserted.id);
 
-    if (tagIds.length > 0) await replaceTags(documentId, tagIds);
 
     if (req.file) {
       await attachFile(documentId, req.file, 'MAIN');
@@ -229,12 +224,6 @@ router.patch('/documents/:id', ADMIN, async (req, res, next) => {
           current: { rowVersion: Number(after.row_version) },
         });
       }
-    }
-
-    if (body.tagIds !== undefined) {
-      const tagIds = v.idList(body.tagIds, 'tagIds');
-      await ensureTags(tagIds);
-      await replaceTags(id, tagIds);
     }
 
     await documentsService.rebuildSearchText(id);
@@ -456,9 +445,10 @@ async function attachFile(documentId, file, kind) {
 function buildQuery(source) {
   return {
     q: v.str(source.q, 'q', { max: 300 }),
+    // meta — только реквизиты карточки (быстро), full — ещё и текст файлов
+    scope: source.scope === 'meta' ? 'meta' : 'full',
     validity: v.oneOf(source.validity, 'validity', ['expired', 'expiring', 'active', 'perpetual', 'cancelled']),
     sectionId: v.int(source.sectionId, 'sectionId'),
-    tagIds: v.idList(source.tagIds, 'tagIds'),
     docDateFrom: v.date(source.docDateFrom, 'docDateFrom'),
     docDateTo: v.date(source.docDateTo, 'docDateTo'),
     archive: v.flag(source.archive),

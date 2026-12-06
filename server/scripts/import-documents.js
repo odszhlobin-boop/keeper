@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * Импорт папки с документацией в картотеку KEEPER.
@@ -77,7 +77,6 @@ function buildPlan(dir, limit) {
       regNumber,
       title: parsed.title,
       year: parsed.year,
-      tags: parsed.tags,
       isAmendment: parsed.isAmendment,
       duplicateOf,
     };
@@ -132,7 +131,6 @@ async function applyPlan(rows, dir, options) {
   await db.testConnection();
 
   const sectionId = await ensureSection(db, options.section);
-  const tagIds = new Map();
 
   const summary = { created: 0, skipped: 0, failed: 0, files: 0, bytes: 0 };
 
@@ -172,16 +170,6 @@ async function applyPlan(rows, dir, options) {
       summary.files += 1;
       summary.bytes += stored.sizeBytes;
 
-      for (const tagName of row.tags) {
-        if (!tagIds.has(tagName)) tagIds.set(tagName, await ensureTag(db, tagName));
-        const tagId = tagIds.get(tagName);
-        await db.execute(
-          `INSERT INTO DOC_TAGS (DOCUMENT_ID, TAG_ID)
-           SELECT ?, ? FROM RDB$DATABASE
-            WHERE NOT EXISTS (SELECT 1 FROM DOC_TAGS WHERE DOCUMENT_ID = ? AND TAG_ID = ?)`,
-          [documentId, tagId, documentId, tagId]
-        );
-      }
 
       if (row.fileName.toLowerCase().endsWith('.pdf')) {
         const extraction = await extractPdfText(stored.absolutePath);
@@ -255,16 +243,6 @@ async function ensureSection(db, name) {
   return id;
 }
 
-async function ensureTag(db, name) {
-  const norm = name.toUpperCase();
-  const existing = await db.queryOne('SELECT ID FROM TAGS WHERE NORM_NAME = ?', [norm]);
-  if (existing) return Number(existing.id);
-  const inserted = await db.queryOne(
-    'INSERT INTO TAGS (NAME, NORM_NAME) VALUES (?, ?) RETURNING ID',
-    [name, norm]
-  );
-  return Number(inserted.id);
-}
 
 // ---------------------------------------------------------------- запуск
 async function main() {
