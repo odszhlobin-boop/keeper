@@ -76,6 +76,17 @@ export interface DocumentListItem {
   updatedAt: string | null;
 }
 
+export interface FindMatch {
+  page: number;
+  snippet: string;
+}
+
+export interface FindResult {
+  pageCount: number;
+  total: number;
+  matches: FindMatch[];
+}
+
 export interface DocumentTextInfo {
   chars: number;
   pages: number;
@@ -153,6 +164,10 @@ export const api = createApi({
     getDocument: build.query<DocumentFull, number>({
       query: (id) => `/documents/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Document', id }],
+    }),
+    /** Где в документе встречается запрос: страницы и фрагменты. */
+    findInFile: build.query<FindResult, { id: number; q: string }>({
+      query: ({ id, q }) => ({ url: `/files/${id}/find`, params: { q } }),
     }),
     checkRegNumber: build.query<{ available: boolean }, { regNumber: string; excludeId?: number }>({
       query: ({ regNumber, excludeId }) => ({
@@ -263,6 +278,7 @@ export const api = createApi({
 export const {
   useGetDocumentsQuery,
   useGetDocumentQuery,
+  useFindInFileQuery,
   useCheckRegNumberQuery,
   useCreateDocumentMutation,
   useUpdateDocumentMutation,

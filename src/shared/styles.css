@@ -948,3 +948,20 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* поиск внутри просмотрщика PDF */
+.viewer__find { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.viewer__find-input { width: 210px; height: 28px; font-size: 13px; }
+.viewer__find-count {
+  min-width: 64px;
+  font-size: var(--fontSizeBase200);
+  color: var(--colorNeutralForeground3);
+  text-align: center;
+}
+.viewer__hl {
+  position: absolute;
+  background: rgba(255, 206, 10, .38);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 1;
+}

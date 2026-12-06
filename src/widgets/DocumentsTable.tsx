@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+﻿import { useNavigate } from 'react-router-dom';
 import { type DocumentListItem } from '../shared/api';
 import { ValidityStamp } from '../shared/ui';
 import { ArrowButton } from '../shared/ArrowButton';
@@ -11,6 +11,8 @@ interface DocumentsTableProps {
   order?: 'asc' | 'desc';
   onSort: (field: string) => void;
   onOpenFile: (file: ViewerFile) => void;
+  /** текущий поисковый запрос: с ним просмотрщик перейдёт к совпадению */
+  query?: string;
 }
 
 const COLUMNS: Array<{ key: string; label: string; sortable?: boolean }> = [
@@ -20,7 +22,7 @@ const COLUMNS: Array<{ key: string; label: string; sortable?: boolean }> = [
   { key: 'files', label: 'Файлы' },
 ];
 
-export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: DocumentsTableProps) {
+export function DocumentsTable({ items, sort, order, onSort, onOpenFile, query }: DocumentsTableProps) {
   const navigate = useNavigate();
 
   return (
@@ -97,6 +99,7 @@ export function DocumentsTable({ items, sort, order, onSort, onOpenFile }: Docum
                       id: item.mainFileId as number,
                       name: item.mainFileName || `${item.regNumber}.pdf`,
                       mime: item.mainFileMime,
+                      query: query?.trim() || undefined,
                     });
                   }}
                 />

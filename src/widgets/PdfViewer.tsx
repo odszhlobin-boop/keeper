@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { downloadFile } from '../shared/api';
+import { downloadFile, useFindInFileQuery } from '../shared/api';
 import { Button } from '../shared/ui';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -10,6 +10,8 @@ interface PdfViewerProps {
   fileId: number;
   name: string;
   src: string;
+  /** запрос, с которым документ открыли из поиска: сразу переходим к совпадению */
+  initialQuery?: string;
   onClose: () => void;
 }
 
@@ -56,9 +58,10 @@ const MAX_ZOOM = 4;
  * Панели миниатюр нет по замыслу. Страницы рисуются по мере прокрутки,
  * далёкие — освобождаются, чтобы 600-страничный файл не съел память.
  */
-export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
+export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewerProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const docRef = useRef<pdfjs.PDFDocumentProxy | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const [pageCount, setPageCount] = useState(0);
   const [pageNo, setPageNo] = useState(1);
@@ -68,6 +71,20 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorText, setErrorText] = useState('');
   const [pages, setPages] = useState<Array<{ w: number; h: number }>>([]);
+
+  // поиск по документу: тот же, что открыл его из реестра, или введённый здесь
+  const [searchTerm, setSearchTerm] = useState(initialQuery || '');
+  const [searchFor, setSearchFor] = useState((initialQuery || '').trim());
+  const [activeMatch, setActiveMatch] = useState(0);
+  const { data: found, isFetching: searching } = useFindInFileQuery(
+    { id: fileId, q: searchFor },
+    { skip: searchFor.trim().length < 2 }
+  );
+  const matches = found?.matches || [];
+  const matchesRef = useRef(matches);
+  matchesRef.current = matches;
+  const activeMatchRef = useRef(activeMatch);
+  activeMatchRef.current = activeMatch;
 
   // базовые размеры страниц (масштаб 1:1) и текущий масштаб
   const baseRef = useRef({ w: 0, h: 0 });
@@ -209,6 +226,12 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
     sheet.appendChild(canvas);
     renderedRef.current.set(index, canvas);
 
+    // если это страница текущего совпадения — подсветить вхождения
+    const activePage = matchesRef.current[activeMatchRef.current]?.page;
+    if (activePage === index + 1) {
+      void highlightRef.current(index + 1);
+    }
+
     // размеры страниц изредка отличаются от первой — поправим плейсхолдер
     if (Math.abs(base.width * scale - sheet.clientWidth) > 1) {
       baseSizesRef.current.set(index, { w: base.width, h: base.height });
@@ -276,6 +299,8 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
       if (index < start - 1 || index > end) {
         canvas.remove();
         renderedRef.current.delete(index);
+        // подсветка больше не нужна — страница ушла из памяти
+        sheetRefs.current[index]?.querySelectorAll('.viewer__hl').forEach((element) => element.remove());
       }
     });
 
@@ -329,10 +354,87 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
     setPageNo(page);
   };
 
+  // ------------------------------------------------------------ поиск и подсветка
+
+  const clearHighlights = useCallback(() => {
+    document.querySelectorAll('.viewer__hl').forEach((element) => element.remove());
+  }, []);
+
+  /** Красит вхождения запроса на листе: прямоугольники по текстовым объектам pdf.js. */
+  const highlightPage = useCallback(async (pageNumber: number) => {
+    clearHighlights();
+    const pdf = docRef.current;
+    const sheet = sheetRefs.current[pageNumber - 1];
+    const phrase = searchFor.trim();
+    if (!pdf || !sheet || phrase.length < 2) return;
+
+    // в извлечённом тексте дефисы теряются: «свинцово-кислотные» там
+    // выглядит как «СВИНЦОВОКИСЛОТНЫЕ», поэтому слова тоже склеиваем
+    const words = phrase
+      .toUpperCase()
+      .replace(/Ё/g, 'Е')
+      .split(/\s+/)
+      .map((word) => word.replace(/[–—−-]/g, '').replace(/\s+/g, ''))
+      .filter((word) => word.length >= 3);
+    if (words.length === 0) return;
+
+    try {
+      const page = await pdf.getPage(pageNumber);
+      const { scale } = metricsRef.current;
+      const viewport = page.getViewport({ scale });
+      const content = await page.getTextContent();
+      for (const raw of content.items) {
+        const item = raw as { str?: string; transform: number[]; width?: number; height?: number };
+        const text = String(item.str || '').toUpperCase().replace(/Ё/g, 'Е');
+        const glued = text.replace(/[–—−-]/g, '').replace(/\s+/g, '');
+        if (glued.length < 2) continue;
+        const hit = words.some((word) => word.includes(glued) || glued.includes(word));
+        if (!hit) continue;
+
+        const [, , , , x, y] = pdfjs.Util.transform(viewport.transform, item.transform);
+        const width = Math.max(8, (item.width || 0) * scale);
+        const height = Math.max(8, (item.height || 9) * scale);
+
+        const mark = document.createElement('span');
+        mark.className = 'viewer__hl';
+        mark.style.left = `${Math.round(x)}px`;
+        mark.style.top = `${Math.round(y - height)}px`;
+        mark.style.width = `${Math.round(width)}px`;
+        mark.style.height = `${Math.round(height)}px`;
+        sheet.appendChild(mark);
+      }
+    } catch (error) {
+      console.warn('[pdf] подсветка не удалась:', error);
+    }
+  }, [clearHighlights, searchFor]);
+
+  const highlightRef = useRef(highlightPage);
+  highlightRef.current = highlightPage;
+
+  // нашли совпадения — переходим на первую страницу и подсвечиваем
+  useEffect(() => {
+    if (matches.length === 0) return undefined;
+    const index = Math.min(activeMatch, matches.length - 1);
+    const pageNumber = matches[index].page;
+    goToPage(pageNumber);
+    const timer = window.setTimeout(() => {
+      void highlightPage(pageNumber);
+    }, 260);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matches, activeMatch, pages, highlightPage]);
+
   // ------------------------------------------------------------ клавиатура
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // Ctrl+F/Cmd+F — поиск внутри просмотрщика (в браузере текст PDF не виден)
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+        return;
+      }
       if (event.key === 'Escape') onClose();
       if (event.key === 'ArrowRight') {
         event.preventDefault();
@@ -421,6 +523,56 @@ export function PdfViewer({ fileId, name, src, onClose }: PdfViewerProps) {
               onClick={() => setFit(true)}
             >
               По ширине
+            </button>
+          </div>
+
+          <div className="viewer__group viewer__find">
+            <input
+              ref={searchRef}
+              className="input viewer__find-input"
+              placeholder="Найти в документе (Ctrl+F)"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  setActiveMatch(0);
+                  setSearchFor(searchTerm.trim());
+                }
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  setSearchTerm('');
+                  setSearchFor('');
+                  clearHighlights();
+                }
+              }}
+            />
+            <span className="viewer__find-count">
+              {searching
+                ? 'ищу…'
+                : searchFor.trim().length < 2
+                  ? ''
+                  : matches.length
+                    ? `${Math.min(activeMatch, matches.length - 1) + 1} из ${matches.length}`
+                    : 'не найдено'}
+            </span>
+            <button
+              type="button"
+              className="iconbtn"
+              aria-label="Предыдущее совпадение"
+              disabled={matches.length === 0}
+              onClick={() => setActiveMatch((current) => (current - 1 + matches.length) % matches.length)}
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="iconbtn"
+              aria-label="Следующее совпадение"
+              disabled={matches.length === 0}
+              onClick={() => setActiveMatch((current) => (current + 1) % matches.length)}
+            >
+              ›
             </button>
           </div>
         </div>

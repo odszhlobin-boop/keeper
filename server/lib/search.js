@@ -73,12 +73,17 @@ function parseQuery(raw) {
 
 /**
  * Варианты написания для сравнения с «сырым» текстом из DOC_TEXT: в базе
- * встречаются и «учет», и «учёт», поэтому проверяем оба.
+ * встречаются и «учет», и «учёт», а переносы слов теряют дефисы — поэтому
+ * проверяем оба написания и склеенный вариант.
  */
 function spellingVariants(value) {
   const variants = [value];
   if (value.includes('Е')) variants.push(value.replace(/Е/g, 'Ё'));
-  return variants;
+  if (value.includes('-')) {
+    variants.push(value.replace(/-/g, ''));
+    if (value.includes('Е')) variants.push(value.replace(/-/g, '').replace(/Е/g, 'Ё'));
+  }
+  return [...new Set(variants)];
 }
 
 /** Набор проверок для одного слова/фразы: { sql, params }. */

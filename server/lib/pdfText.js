@@ -26,11 +26,12 @@ function normalizeText(raw) {
 }
 
 /**
- * Возвращает { text, pages, chars, empty }.
+ * Возвращает { text, pages, chars, empty, pageTexts }.
+ * pageTexts — текст постранично (для поиска с переходом на страницу).
  * Пустой результат — документ без текстового слоя (скан).
  */
 async function extractPdfText(absolutePath) {
-  const result = { text: '', pages: 0, chars: 0, empty: true };
+  const result = { text: '', pages: 0, chars: 0, empty: true, pageTexts: [] };
 
   if (!absolutePath || !fs.existsSync(absolutePath)) {
     result.error = 'файл не найден';
@@ -46,13 +47,16 @@ async function extractPdfText(absolutePath) {
   try {
     const { extractText } = await loadUnpdf();
     const buffer = new Uint8Array(fs.readFileSync(absolutePath));
-    const parsed = await extractText(buffer, { mergePages: true });
-    const text = normalizeText(parsed.text);
+    // mergePages: false — получаем массив строк по страницам
+    const parsed = await extractText(buffer, { mergePages: false });
+    const pageTexts = (Array.isArray(parsed.text) ? parsed.text : [parsed.text]).map(normalizeText);
+    const text = pageTexts.filter(Boolean).join('\n\n');
     return {
       text,
-      pages: Number(parsed.totalPages) || 0,
+      pages: Number(parsed.totalPages) || pageTexts.length,
       chars: text.length,
       empty: text.length === 0,
+      pageTexts,
     };
   } catch (error) {
     result.error = error.message;

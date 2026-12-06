@@ -7,6 +7,8 @@ export interface ViewerFile {
   id: number;
   name: string;
   mime?: string | null;
+  /** запрос, с которым файл открыли из поиска — вьюер перейдёт к совпадению */
+  query?: string;
 }
 
 interface FileViewerProps {
@@ -47,7 +49,15 @@ export function FileViewer({ file, onClose }: FileViewerProps) {
   const src = `${baseUrl()}/files/${file.id}`;
 
   if (isPdf(file)) {
-    return <PdfViewer fileId={file.id} name={file.name} src={src} onClose={onClose} />;
+    return (
+      <PdfViewer
+        fileId={file.id}
+        name={file.name}
+        src={src}
+        initialQuery={file.query}
+        onClose={onClose}
+      />
+    );
   }
 
   return (

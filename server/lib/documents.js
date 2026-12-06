@@ -366,6 +366,130 @@ async function saveDocumentText(documentId, extraction) {
      VALUES (?, ?, ?, ?)`,
     [documentId, extraction.text || '', extraction.chars || 0, extraction.pages || 0]
   );
+
+  // Текст по страницам: нужен для перехода к найденному месту в просмотрщике.
+  const pageTexts = Array.isArray(extraction.pageTexts) ? extraction.pageTexts : null;
+  if (pageTexts && pageTexts.length > 0) {
+    await saveDocumentPages(documentId, pageTexts);
+  }
+}
+
+/** Перезаписывает постраничный текст (до 8000 символов на страницу). */
+async function saveDocumentPages(documentId, pageTexts) {
+  await db.execute('DELETE FROM DOC_TEXT_PAGES WHERE DOCUMENT_ID = ?', [documentId]);
+  for (let index = 0; index < pageTexts.length; index += 1) {
+    const text = String(pageTexts[index] || '').slice(0, 8000);
+    if (!text.trim()) continue;
+    await db.execute(
+      'INSERT INTO DOC_TEXT_PAGES (DOCUMENT_ID, PAGE_NO, CONTENT) VALUES (?, ?, ?)',
+      [documentId, index + 1, text]
+    );
+  }
+}
+
+/**
+ * Где в документе встречается запрос: страницы и фрагменты.
+ * Ищем по постраничному тексту теми же правилами, что и в реестре:
+ * все слова должны встретиться, «ё» и «е» равнозначны.
+ */
+async function findInDocument(documentId, rawQuery) {
+  const { terms, phrases } = parseQuery(rawQuery);
+  // в извлечённом тексте переносы теряют дефисы: «свинцово-кислотные»
+  // приходит как «свинцовокислотные», поэтому и запрос, и текст склеиваем
+  const words = [...terms, ...phrases]
+    .map((word) => foldKeepLength(word).replace(/[–—−-]/g, '').replace(/\s+/g, ''))
+    .filter(Boolean);
+  if (words.length === 0) return { pageCount: 0, total: 0, matches: [] };
+
+  const rows = await db.query(
+    `SELECT PAGE_NO, CONTENT FROM DOC_TEXT_PAGES
+      WHERE DOCUMENT_ID = ? ORDER BY PAGE_NO`,
+    [documentId]
+  );
+
+  const matches = [];
+  for (const row of rows) {
+    const original = String(row.content || '');
+    if (!original) continue;
+
+    const { text: searchable, map } = buildGlue(original);
+    if (!words.every((word) => searchable.includes(word))) continue;
+
+    const first = words[0];
+    const at = searchable.indexOf(first);
+    if (at < 0) continue;
+
+    // сниппет берём из исходного текста: индексы склеенной строки
+    // переводим обратно через карту
+    const fromAt = Math.max(0, at - 60);
+    const toAt = Math.min(searchable.length - 1, at + first.length + 80);
+    const from = map[fromAt] ?? 0;
+    const to = (map[toAt] ?? original.length - 1) + 1;
+    const snippet = (from > 0 ? '…' : '')
+      + original.slice(from, to).replace(/\s+/g, ' ').trim()
+      + (to < original.length ? '…' : '');
+
+    matches.push({ page: Number(row.page_no), snippet });
+    if (matches.length >= 200) break;
+  }
+
+  const countRow = await db.queryOne(
+    'SELECT COUNT(*) AS CNT FROM DOC_TEXT_PAGES WHERE DOCUMENT_ID = ?',
+    [documentId]
+  );
+
+  return {
+    pageCount: countRow ? Number(countRow.cnt) : 0,
+    total: matches.length,
+    matches,
+  };
+}
+
+/** Верхний регистр и «е» вместо «ё» без изменения длины строки. */
+function foldKeepLength(value) {
+  return String(value || '').toUpperCase().replace(/Ё/g, 'Е');
+}
+
+/**
+ * Строка для сравнения и карта её индексов к исходному тексту.
+ * Дефис внутри слова или на переносе выбрасывается вместе с пробелами после
+ * него, пробелы сжимаются. Так «свинцово-кислотные», «свинцово-\nкислотные»
+ * и «свинцовокислотные» становятся одной строкой.
+ */
+function buildGlue(value) {
+  const src = String(value || '').replace(/\u00ad/g, '');
+  const upper = foldKeepLength(src);
+  let text = '';
+  const map = [];
+  let pendingSpace = false;
+
+  for (let index = 0; index < upper.length; index += 1) {
+    const char = upper[index];
+
+    if (/[–—−-]/.test(char)) {
+      let next = index + 1;
+      while (next < upper.length && /\s/.test(upper[next])) next += 1;
+      if (next < upper.length && /[А-ЯЁA-Z0-9]/.test(upper[next])) {
+        index = next - 1; // дефис и пробелы после него убираем
+        continue;
+      }
+      pendingSpace = true;
+      continue;
+    }
+    if (/\s/.test(char)) {
+      pendingSpace = true;
+      continue;
+    }
+    if (pendingSpace && text.length > 0) {
+      text += ' ';
+      map.push(index);
+    }
+    pendingSpace = false;
+    text += char;
+    map.push(index);
+  }
+
+  return { text: text.trim(), map };
 }
 
 /** Фрагмент текста для показа в карточке. */
@@ -403,6 +527,8 @@ module.exports = {
   validityOf,
   rebuildSearchText,
   saveDocumentText,
+  saveDocumentPages,
+  findInDocument,
   documentTextPreview,
   toISODate,
   toTimestamp,

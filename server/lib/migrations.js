@@ -159,6 +159,21 @@ const migrations = [
       `DROP TABLE TAGS`,
     ],
   },
+  {
+    version: 8,
+    name: 'page text',
+    statements: [
+      // Текст по страницам: поиск показывает, на какой странице нашлось,
+      // и просмотрщик открывает документ сразу на ней.
+      `CREATE TABLE DOC_TEXT_PAGES (
+         DOCUMENT_ID INTEGER NOT NULL,
+         PAGE_NO INTEGER NOT NULL,
+         CONTENT VARCHAR(8000),
+         CONSTRAINT PK_DOC_TEXT_PAGES PRIMARY KEY (DOCUMENT_ID, PAGE_NO),
+         CONSTRAINT FK_DOC_TEXT_PAGES FOREIGN KEY (DOCUMENT_ID)
+           REFERENCES DOCUMENTS (ID) ON DELETE CASCADE)`,
+    ],
+  },
 ];
 
 module.exports = migrations;

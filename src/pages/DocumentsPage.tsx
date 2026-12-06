@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -191,6 +191,7 @@ export function DocumentsPage() {
           ) : (
             <DocumentsTable
               items={items}
+              query={q || undefined}
               sort={sort}
               order={order}
               onOpenFile={setViewer}

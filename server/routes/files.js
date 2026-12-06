@@ -99,6 +99,22 @@ router.post('/files', ADMIN, filesService.upload.single('file'), filesService.fi
  * Выдача файла. По умолчанию — inline: диспетчер открывает документ
  * в браузере одним кликом. С ?download=1 — сохранение на диск.
  */
+/** Поиск по тексту документа, к которому относится файл (для просмотрщика). */
+router.get('/files/:id/find', async (req, res, next) => {
+  try {
+    const id = v.int(req.params.id, 'id', { required: true });
+    const q = v.str(req.query.q, 'q', { required: true, max: 300 });
+    const row = await db.queryOne(
+      'SELECT DOCUMENT_ID FROM DOC_FILES WHERE ID = ? AND IS_DELETED = 0',
+      [id]
+    );
+    if (!row) throw notFound('Файл не найден');
+    res.json(await documentsService.findInDocument(Number(row.document_id), q));
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.get('/files/:id', async (req, res, next) => {
   try {
     const id = v.int(req.params.id, 'id', { required: true });
