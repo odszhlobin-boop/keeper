@@ -428,8 +428,12 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      // Ctrl+F/Cmd+F — поиск внутри просмотрщика (в браузере текст PDF не виден)
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+      // Ctrl+F/Cmd+F — поиск внутри просмотрщика (в браузере текст PDF не виден).
+      // Проверяем и code: в русской раскладке event.key равен «а», а не «f».
+      if (
+        (event.ctrlKey || event.metaKey)
+        && (event.code === 'KeyF' || event.key.toLowerCase() === 'f')
+      ) {
         event.preventDefault();
         searchRef.current?.focus();
         searchRef.current?.select();
@@ -530,7 +534,7 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
             <input
               ref={searchRef}
               className="input viewer__find-input"
-              placeholder="Найти в документе (Ctrl+F)"
+              placeholder="Найти в документе"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               onKeyDown={(event) => {
