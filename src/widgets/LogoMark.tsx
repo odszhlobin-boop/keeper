@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+﻿import { useEffect, useRef } from 'react';
 // только SVG-рендерер: полный lottie-web тянет canvas и html — здесь они не нужны
 import lottie from 'lottie-web/build/player/lottie_light';
 import type { AnimationItem } from 'lottie-web';
@@ -14,8 +14,8 @@ const HOLD_MS = 1600;
 
 /**
  * Логотип в шапке: анимация Parsa (dotLottie → JSON) на lottie-web.
- * Играет по кругу: рисует знак, держит его и повторяет. Наведение на название
- * перезапускает рисунок сразу. Без сети: JSON в бандле.
+ * Играет по кругу: рисует знак, держит его и повторяет; наведение мыши
+ * на него не влияет. Без сети: JSON в бандле.
  * При системном «уменьшить движение» — статичный готовый кадр.
  */
 export function LogoMark({ size = 44 }: { size?: number }) {
@@ -70,16 +70,9 @@ export function LogoMark({ size = 44 }: { size?: number }) {
         }, HOLD_MS);
       });
 
-      const label = node.closest('.wordmark');
-      const replay = () => draw();
-      label?.addEventListener('mouseenter', replay);
-      label?.addEventListener('focusin', replay);
-
       return () => {
         disposed = true;
         clearTimer();
-        label?.removeEventListener('mouseenter', replay);
-        label?.removeEventListener('focusin', replay);
         animation?.destroy();
         animation = null;
       };
