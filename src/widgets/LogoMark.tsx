@@ -6,15 +6,17 @@ import animationData from '../assets/lottie/parsa-logo.json';
 
 /**
  * Кадр, на котором знак «P» дорисован целиком. Дальше в исходной анимации
- * он меняет цвет и гаснет — для логотипа это лишнее, поэтому останавливаемся тут.
+ * он меняет цвет и гаснет — для логотипа это лишнее, поэтому цикл кончается тут.
  */
 const HOLD_FRAME = 110;
+/** Пауза на готовом знаке перед следующим проходом, мс. */
+const HOLD_MS = 1600;
 
 /**
  * Логотип в шапке: анимация Parsa (dotLottie → JSON) на lottie-web.
- * Рисуется один раз при загрузке и замирает на готовом знаке; повтор —
- * при наведении на название. Без сети: JSON лежит в бандле.
- * При системном «уменьшить движение» сразу показываем готовый кадр.
+ * Играет по кругу: рисует знак, держит его и повторяет. Наведение на название
+ * перезапускает рисунок сразу. Без сети: JSON в бандле.
+ * При системном «уменьшить движение» — статичный готовый кадр.
  */
 export function LogoMark({ size = 44 }: { size?: number }) {
   const holder = useRef<HTMLDivElement>(null);
@@ -25,6 +27,15 @@ export function LogoMark({ size = 44 }: { size?: number }) {
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let animation: AnimationItem | null = null;
+    let timer: number | null = null;
+    let disposed = false;
+
+    const clearTimer = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        timer = null;
+      }
+    };
 
     try {
       animation = lottie.loadAnimation({
@@ -38,7 +49,8 @@ export function LogoMark({ size = 44 }: { size?: number }) {
       });
 
       const draw = () => {
-        if (!animation) return;
+        if (!animation || disposed || reduceMotion) return;
+        clearTimer();
         animation.playSegments([0, HOLD_FRAME], true);
       };
 
@@ -46,18 +58,26 @@ export function LogoMark({ size = 44 }: { size?: number }) {
         if (reduceMotion) animation?.goToAndStop(HOLD_FRAME, true);
         else draw();
       });
+
+      // дорисовали — подержали и начали заново
       animation.addEventListener('complete', () => {
+        if (disposed || reduceMotion) return;
         animation?.goToAndStop(HOLD_FRAME, true);
+        clearTimer();
+        timer = window.setTimeout(() => {
+          timer = null;
+          draw();
+        }, HOLD_MS);
       });
 
       const label = node.closest('.wordmark');
-      const replay = () => {
-        if (!reduceMotion) draw();
-      };
+      const replay = () => draw();
       label?.addEventListener('mouseenter', replay);
       label?.addEventListener('focusin', replay);
 
       return () => {
+        disposed = true;
+        clearTimer();
         label?.removeEventListener('mouseenter', replay);
         label?.removeEventListener('focusin', replay);
         animation?.destroy();
