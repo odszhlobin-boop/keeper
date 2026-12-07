@@ -1,18 +1,25 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useChangeAdminPasswordMutation, useGetSummaryQuery } from '../shared/api';
-import { Button, EmptyState, Field, PasswordInput } from '../shared/ui';
-import { formatBytes, formatDate, toast } from '../shared/lib';
+import { Button, EmptyState, Field, PasswordInput, useConfirm } from '../shared/ui';
+import { formatBytes, formatDate, getAdminToken, toast } from '../shared/lib';
+
+function apiBase(): string {
+  return `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`;
+}
 
 export function AdminSettingsPage() {
   const { active, drop } = useAdmin();
   const [change, state] = useChangeAdminPasswordMutation();
   const { data: summary } = useGetSummaryQuery();
+  const confirm = useConfirm();
   const [currentPassword, setCurrent] = useState('');
   const [nextPassword, setNext] = useState('');
   const [repeat, setRepeat] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [dbBusy, setDbBusy] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (!active) {
     return (
@@ -25,6 +32,62 @@ export function AdminSettingsPage() {
       </section>
     );
   }
+
+  const exportDatabase = async () => {
+    setDbBusy(true);
+    try {
+      const token = getAdminToken();
+      const response = await fetch(`${apiBase()}/admin/db/export`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!response.ok) throw new Error('Не удалось выгрузить базу');
+      const blob = await response.blob();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `keeper-backup-${new Date().toISOString().slice(0, 10)}.fbk`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+      toast('Резервная копия скачана', 'success');
+    } catch (exportError) {
+      toast((exportError as Error).message || 'Не удалось выгрузить базу', 'error');
+    } finally {
+      setDbBusy(false);
+    }
+  };
+
+  const importDatabase = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const ok = await confirm({
+      title: 'Заменить базу этой копией?',
+      description: 'Текущая база будет сохранена рядом с файлом как резервная. После импорта страница перезагрузится.',
+      confirmLabel: 'Импортировать',
+      danger: true,
+    });
+    if (!ok) return;
+
+    setDbBusy(true);
+    try {
+      const token = getAdminToken();
+      const form = new FormData();
+      form.append('file', file);
+      const response = await fetch(`${apiBase()}/admin/db/import`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: form,
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || 'Не удалось импортировать базу');
+      toast(`База заменена: документов ${body.documents}`, 'success');
+      setTimeout(() => window.location.reload(), 1200);
+    } catch (importError) {
+      toast((importError as Error).message || 'Не удалось импортировать базу', 'error');
+    } finally {
+      setDbBusy(false);
+    }
+  };
 
   const submit = async () => {
     setError(null);
@@ -113,6 +176,30 @@ export function AdminSettingsPage() {
             Пароль админ-режима хранится только в виде хеша в таблице настроек. Смена пароля не выключает
             текущую сессию — завершите её кнопкой «Выключить», если это необходимо.
           </p>
+        </div>
+      </div>
+
+      <div className="panel" style={{ marginTop: 12 }}>
+        <h2 className="panel__title">Резервная копия базы</h2>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Экспорт — полная копия базы в файле <span className="mono">.fbk</span> (gbak). Импорт заменит
+          текущую базу загруженной копией; прежняя останется рядом с файлом базы как
+          <span className="mono"> .before-import-…</span>. Документы и файлы при этом не затрагиваются.
+        </p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Button loading={dbBusy} onClick={() => void exportDatabase()}>
+            Скачать базу (.fbk)
+          </Button>
+          <Button loading={dbBusy} onClick={() => fileInputRef.current?.click()}>
+            Импортировать базу
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".fbk"
+            hidden
+            onChange={(event) => void importDatabase(event)}
+          />
         </div>
       </div>
     </section>

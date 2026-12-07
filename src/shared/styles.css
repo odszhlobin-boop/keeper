@@ -1,4 +1,4 @@
-/* ============================================================================
+﻿/* ============================================================================
    KEEPER — визуал Fluent 2 (microsoft/fluentui v9) в синих оттенках.
 
    Что взято из Fluent 2 без изменений:
@@ -338,13 +338,17 @@ a:hover { text-decoration: underline; }
   font-variant-numeric: tabular-nums;
 }
 .tree-node--active .tree-node__count { color: var(--colorBrandForeground2); }
+/* стрелка разворота: заметная, но не спорит с названием */
 .tree-node__toggle {
-  width: 20px; flex: 0 0 20px; height: 32px;
+  width: 22px; flex: 0 0 22px; height: 32px;
   display: inline-flex; align-items: center; justify-content: center;
   border: 0; border-radius: var(--borderRadiusMedium);
-  background: transparent; color: var(--colorNeutralForeground3);
-  font-size: 10px; cursor: pointer; padding: 0;
+  background: transparent; color: var(--colorNeutralForeground2);
+  cursor: pointer; padding: 0;
+  transition: transform var(--durationFast) var(--curveEasyEase), color var(--durationFast) linear;
 }
+.tree-node__toggle svg { display: block; }
+.tree-node__toggle--open { transform: rotate(90deg); }
 .tree-node__toggle:hover:not(:disabled) { background: var(--colorSubtleBackgroundHover); }
 .tree-node__toggle:disabled { cursor: default; opacity: .5; }
 
@@ -963,5 +967,37 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
   background: rgba(255, 206, 10, .38);
   border-radius: 2px;
   pointer-events: none;
-  z-index: 1;
+  z-index: 3;
 }
+
+/* выбор файла, если у карточки их несколько */
+.file-picker { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow: auto; }
+.file-picker__row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusLarge);
+}
+
+/* текстовый слой pdf.js поверх холста: выделение текста мышью */
+.viewer__page .textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  z-index: 2;
+}
+.viewer__page .textLayer span,
+.viewer__page .textLayer br {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.viewer__page .textLayer span::selection,
+.viewer__page .textLayer br::selection { background: rgba(0, 120, 215, .28); }
+.viewer__page .textLayer .endOfContent { position: absolute; inset: 100% 0 0; }

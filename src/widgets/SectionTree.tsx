@@ -116,12 +116,23 @@ function TreeNode({ node, level, selectedId, isAdmin, onSelect }: {
       <div className="tree-row">
         <button
           type="button"
-          className="tree-node__toggle"
+          className={classNames('tree-node__toggle', { 'tree-node__toggle--open': open })}
           aria-label={open ? 'Свернуть' : 'Развернуть'}
           onClick={() => setOpen((value) => !value)}
           disabled={!hasChildren}
         >
-          {hasChildren ? (open ? '▾' : '▸') : '·'}
+          {hasChildren ? (
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+              <path
+                d="M5.5 3.5 L10.5 8 L5.5 12.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ) : null}
         </button>
         <button
           type="button"

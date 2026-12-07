@@ -1,4 +1,4 @@
-﻿import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { getAdminToken } from './lib';
 
 const baseUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`;
@@ -87,6 +87,15 @@ export interface FindResult {
   matches: FindMatch[];
 }
 
+/** Файл карточки: для выбора, какой открыть, если их несколько. */
+export interface DocumentFileDto {
+  id: number;
+  kind: string;
+  originalName: string;
+  mime?: string | null;
+  sizeBytes: number;
+}
+
 export interface DocumentTextInfo {
   chars: number;
   pages: number;
@@ -164,6 +173,10 @@ export const api = createApi({
     getDocument: build.query<DocumentFull, number>({
       query: (id) => `/documents/${id}`,
       providesTags: (_result, _error, id) => [{ type: 'Document', id }],
+    }),
+    /** Список файлов карточки — для выбора, что открыть. */
+    getDocumentFiles: build.query<DocumentFileDto[], number>({
+      query: (id) => `/documents/${id}/files`,
     }),
     /** Где в документе встречается запрос: страницы и фрагменты. */
     findInFile: build.query<FindResult, { id: number; q: string }>({
@@ -279,6 +292,7 @@ export const {
   useGetDocumentsQuery,
   useGetDocumentQuery,
   useFindInFileQuery,
+  useLazyGetDocumentFilesQuery,
   useCheckRegNumberQuery,
   useCreateDocumentMutation,
   useUpdateDocumentMutation,

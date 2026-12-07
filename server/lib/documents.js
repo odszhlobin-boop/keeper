@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const db = require('./db');
 const { buildSearchText, parseQuery, matchClause, normalize } = require('./search');
@@ -183,6 +183,16 @@ function buildWhere(query, isAdmin) {
 }
 
 async function listDocuments(query, isAdmin) {
+  // Раздел показывает и документы подразделов: для этого нужен его путь
+  // («5» → потомки «5/7»), клиент присылает только id.
+  if (query.sectionId && !query.sectionPath) {
+    const section = await db.queryOne('SELECT PATH FROM SECTIONS WHERE ID = ?', [query.sectionId]);
+    query = {
+      ...query,
+      sectionPath: section ? String(section.path) : String(query.sectionId),
+    };
+  }
+
   const page = Math.max(1, Number(query.page) || 1);
   const limit = Math.min(200, Math.max(1, Number(query.limit) || 50));
   const offset = (page - 1) * limit;

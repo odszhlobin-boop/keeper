@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   useCreateDocumentMutation, useGetBundleQuery,
   useUpdateDocumentMutation,
@@ -21,6 +21,16 @@ function flatten(nodes: SectionNode[], out: SectionNode[] = []): SectionNode[] {
   return out;
 }
 
+/** «СТП 09110.20.818-12 Инструкция…pdf» → номер и название для отдельного документа. */
+function splitFileName(fileName: string): { reg: string; name: string } {
+  const base = fileName.replace(/\.[^.]+$/, '').replace(/\s+/g, ' ').trim();
+  const match = /^((?:СТП|ТКП|ГОСТ|ТП)\s+[\d.\-]+|Изменение\s*[N№]\s*\d+\s*к\s*СТП\s+[\d.\-]+|№\s*\d+(?:\s+от\s+[\d.]+)?)\s+(.+)$/i.exec(base);
+  if (match && match[2]) {
+    return { reg: match[1].trim(), name: match[2].trim() };
+  }
+  return { reg: '', name: base };
+}
+
 export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
   const { data: bundle } = useGetBundleQuery();
   const [createDocument, createState] = useCreateDocumentMutation();
@@ -28,27 +38,24 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
 
   const [regNumber, setRegNumber] = useState('');
   const [title, setTitle] = useState('');
-  const [annotation, setAnnotation] = useState('');
   const [sectionId, setSectionId] = useState('');
   const [effectiveDate, setEffectiveDate] = useState('');
   const [validUntil, setValidUntil] = useState('');
-  const [keywords, setKeywords] = useState('');
   const [notes, setNotes] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  // можно выбрать несколько файлов: каждый станет отдельным документом
+  const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setError(null);
-    setFile(null);
+    setFiles([]);
     setRegNumber(initial?.regNumber || '');
     setTitle(initial?.title || '');
-    setAnnotation(initial?.annotation || '');
     setSectionId(initial?.section?.id ? String(initial.section.id) : '');
     
     setEffectiveDate(initial?.effectiveDate || '');
     setValidUntil(initial?.validUntil || '');
-    setKeywords(initial?.keywords || '');
     setNotes(initial?.notes || '');
   }, [open, initial]);
 
@@ -57,7 +64,7 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
 
   const submit = async () => {
     setError(null);
-    if (!title.trim()) return setError('Укажите наименование');
+    if (!initial && files.length <= 1 && !title.trim()) return setError('Укажите наименование');
     if (!sectionId) return setError('Выберите раздел');
     if (effectiveDate && validUntil && validUntil < effectiveDate) {
       return setError('Срок действия не может быть раньше даты введения в действие');
@@ -70,29 +77,51 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
           body: {
             regNumber: regNumber.trim(),
             title: title.trim(),
-            annotation: annotation || null,
             sectionId: Number(sectionId),
-                  effectiveDate: effectiveDate || null,
+            effectiveDate: effectiveDate || null,
             validUntil: validUntil || null,
-            keywords: keywords || null,
             notes: notes || null,
             rowVersion: initial.rowVersion,
           },
         }).unwrap();
         toast('Документ сохранён', 'success');
+      } else if (files.length > 1) {
+        // несколько файлов — каждый отдельным документом, название из имени файла
+        const failed: string[] = [];
+        let created = 0;
+        for (const item of files) {
+          const parsed = splitFileName(item.name);
+          const form = new FormData();
+          if (parsed.reg) form.append('regNumber', parsed.reg);
+          form.append('title', parsed.name.slice(0, 500));
+          form.append('sectionId', String(Number(sectionId)));
+          if (effectiveDate) form.append('effectiveDate', effectiveDate);
+          if (validUntil) form.append('validUntil', validUntil);
+          if (notes) form.append('notes', notes);
+          form.append('file', item);
+          try {
+            await createDocument(form).unwrap();
+            created += 1;
+          } catch {
+            failed.push(item.name);
+          }
+        }
+        if (failed.length) {
+          setError(`Добавлено ${created} из ${files.length}. Не удалось: ${failed.join(', ')}`);
+          return;
+        }
+        toast(`Добавлено документов: ${created}`, 'success');
       } else {
         const form = new FormData();
         // номер необязателен: без него карточка тоже заводится
         if (regNumber.trim()) form.append('regNumber', regNumber.trim());
         form.append('title', title.trim());
-        if (annotation) form.append('annotation', annotation);
         form.append('sectionId', String(Number(sectionId)));
-    
+
         if (effectiveDate) form.append('effectiveDate', effectiveDate);
         if (validUntil) form.append('validUntil', validUntil);
-        if (keywords) form.append('keywords', keywords);
         if (notes) form.append('notes', notes);
-        if (file) form.append('file', file);
+        if (files[0]) form.append('file', files[0]);
 
         await createDocument(form).unwrap();
         toast('Документ добавлен в картотеку', 'success');
@@ -147,19 +176,18 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
         </Field>
       </div>
 
-      <Field label="Аннотация" htmlFor="doc-annotation">
-        <Textarea id="doc-annotation" value={annotation} onChange={(event) => setAnnotation(event.target.value)} />
-      </Field>
-      <Field label="Ключевые слова" htmlFor="doc-keywords" hint="Через точку с запятой">
-        <Input id="doc-keywords" value={keywords} onChange={(event) => setKeywords(event.target.value)} />
-      </Field>
-
       {!initial ? (
-        <Field label="Файл документа" hint="PDF, DOCX, XLSX, сканы — до 50 МБ">
+        <Field
+          label="Файлы документа"
+          hint={files.length > 1
+            ? `Выбрано ${files.length}: каждый станет отдельным документом, название — из имени файла`
+            : 'PDF, DOCX, XLSX, сканы — до 50 МБ; можно выбрать несколько'}
+        >
           <input
             className="input"
             type="file"
-            onChange={(event) => setFile(event.target.files?.[0] || null)}
+            multiple
+            onChange={(event) => setFiles(Array.from(event.target.files || []))}
           />
         </Field>
       ) : null}

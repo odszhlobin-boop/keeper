@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
-  useGetBundleQuery, useGetDocumentsQuery, useGetSummaryQuery,
-  type DocumentListItem, type SectionNode,
+  useGetBundleQuery, useGetDocumentsQuery, useGetSummaryQuery, useLazyGetDocumentFilesQuery,
+  type DocumentFileDto, type DocumentListItem, type SectionNode,
 } from '../shared/api';
-import { Button, Chip, EmptyState, SkeletonRows } from '../shared/ui';
+import { Button, Chip, EmptyState, Modal, SkeletonRows } from '../shared/ui';
+import { formatBytes, toast } from '../shared/lib';
+import { ArrowButton } from '../shared/ArrowButton';
 import { SectionTree } from '../widgets/SectionTree';
 import { DocumentsTable } from '../widgets/DocumentsTable';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
@@ -35,6 +37,8 @@ export function DocumentsPage() {
   const { active } = useAdmin();
   const [createOpen, setCreateOpen] = useState(false);
   const [viewer, setViewer] = useState<ViewerFile | null>(null);
+  const [picker, setPicker] = useState<{ title: string; files: DocumentFileDto[] } | null>(null);
+  const [loadFiles] = useLazyGetDocumentFilesQuery();
 
   const q = searchParams.get('q') || '';
   const sectionId = Number(searchParams.get('sectionId')) || null;
@@ -117,6 +121,25 @@ export function DocumentsPage() {
     const applyQuery = Boolean(q) && !openedForQuery.current.has(file.id);
     if (applyQuery) openedForQuery.current.add(file.id);
     setViewer({ ...file, query: applyQuery ? q : undefined });
+  };
+
+  /** «Просмотр»: один файл открываем сразу, несколько — сначала выбор. */
+  const openDocument = async (item: DocumentListItem) => {
+    if (!item.mainFileId) return;
+    if (item.filesCount <= 1) {
+      openFile({
+        id: item.mainFileId,
+        name: item.mainFileName || 'документ.pdf',
+        mime: item.mainFileMime,
+      });
+      return;
+    }
+    try {
+      const files = await loadFiles(item.id, true).unwrap();
+      setPicker({ title: item.title, files });
+    } catch {
+      toast('Не удалось получить список файлов', 'error');
+    }
   };
 
   return (
@@ -204,10 +227,9 @@ export function DocumentsPage() {
           ) : (
             <DocumentsTable
               items={items}
-              query={q || undefined}
               sort={sort}
               order={order}
-              onOpenFile={openFile}
+              onOpen={openDocument}
               onSort={(field) => update({
                 sort: field,
                 order: sort === field && order === 'asc' ? 'desc' : 'asc',
@@ -231,6 +253,34 @@ export function DocumentsPage() {
 
       <DocumentForm open={createOpen} onClose={() => setCreateOpen(false)} />
       <FileViewer file={viewer} onClose={() => setViewer(null)} />
+
+      <Modal
+        open={Boolean(picker)}
+        title="Выберите файл для просмотра"
+        onClose={() => setPicker(null)}
+        footer={<Button onClick={() => setPicker(null)}>Отмена</Button>}
+      >
+        <p className="modal__text" style={{ marginTop: 0 }}>{picker ? picker.title : ''}</p>
+        <div className="file-picker">
+          {(picker?.files || []).map((file) => (
+            <div className="file-picker__row" key={file.id}>
+              <div style={{ minWidth: 0 }}>
+                <b>{file.originalName}</b>
+                <div className="muted">{formatBytes(file.sizeBytes)}</div>
+              </div>
+              <ArrowButton
+                size="s"
+                text="Просмотр"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  openFile({ id: file.id, name: file.originalName, mime: file.mime });
+                  setPicker(null);
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </Modal>
     </>
   );
 }

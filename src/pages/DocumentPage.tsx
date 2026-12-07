@@ -180,7 +180,6 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
   const { active } = useAdmin();
   const [uploadFile, uploadState] = useUploadFileMutation();
   const [deleteFile] = useDeleteFileMutation();
-  const [kind, setKind] = useState('MAIN');
   const confirm = useConfirm();
 
   const onSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -189,7 +188,6 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
     const form = new FormData();
     form.append('file', file);
     form.append('documentId', String(document.id));
-    form.append('kind', kind);
     try {
       await uploadFile(form).unwrap();
       toast('Файл загружен', 'success');
@@ -212,7 +210,6 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
             <div>
               <div className="file-row__name">{file.originalName}</div>
               <div className="file-row__meta">
-                {file.kind === 'MAIN' ? 'основной · ' : file.kind === 'APP' ? 'приложение · ' : ''}
                 {formatBytes(file.sizeBytes)} · {file.sha256 ? file.sha256.slice(0, 12) : '—'} · {formatDateTime(file.uploadedAt)}
               </div>
             </div>
@@ -249,22 +246,6 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
             {uploadState.isLoading ? 'Загрузка…' : 'Перетащите файл или нажмите для выбора (pdf, docx, xlsx, jpg, zip)'}
             <input type="file" hidden onChange={(event) => void onSelect(event)} />
           </label>
-          <div className="tag-list">
-            {[
-              { value: 'MAIN', label: 'основной текст' },
-              { value: 'APP', label: 'приложение' },
-              { value: 'OTHER', label: 'прочее' },
-            ].map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={`chip${kind === option.value ? ' chip--active' : ''}`}
-                onClick={() => setKind(option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
         </div>
       ) : null}
     </div>

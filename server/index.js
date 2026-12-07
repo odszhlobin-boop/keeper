@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * KEEPER — сервер приложения.
@@ -50,6 +50,7 @@ const apiRouter = express.Router();
 apiRouter.use(attachAdmin);
 apiRouter.use(require('./routes/reference'));
 apiRouter.use(require('./routes/admin'));
+apiRouter.use(require('./routes/dbAdmin'));
 apiRouter.use(require('./routes/documents'));
 apiRouter.use(require('./routes/files'));
 apiRouter.use(require('./routes/search'));

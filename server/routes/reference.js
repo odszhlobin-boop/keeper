@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -76,7 +76,9 @@ router.get('/reference/sections', async (req, res, next) => {
   try {
     const rows = await db.query(
       `SELECT S.*, (SELECT COUNT(*) FROM DOCUMENTS D
-                     WHERE D.SECTION_ID = S.ID AND D.IS_DELETED = 0) AS DOCUMENTS_COUNT
+                      JOIN SECTIONS S2 ON S2.ID = D.SECTION_ID
+                     WHERE D.IS_DELETED = 0
+                       AND (S2.ID = S.ID OR S2.PATH STARTING WITH S.PATH || '/')) AS DOCUMENTS_COUNT
          FROM SECTIONS S
         WHERE (? = 1) OR (S.IS_HIDDEN = 0)
         ORDER BY S.LEVEL_NO, S.SORT_ORDER, S.NAME`,
@@ -216,7 +218,9 @@ router.get('/reference/bundle', async (req, res, next) => {
   try {
     const rows = await db.query(
       `SELECT S.*, (SELECT COUNT(*) FROM DOCUMENTS D
-                     WHERE D.SECTION_ID = S.ID AND D.IS_DELETED = 0) AS DOCUMENTS_COUNT
+                      JOIN SECTIONS S2 ON S2.ID = D.SECTION_ID
+                     WHERE D.IS_DELETED = 0
+                       AND (S2.ID = S.ID OR S2.PATH STARTING WITH S.PATH || '/')) AS DOCUMENTS_COUNT
          FROM SECTIONS S
         WHERE (? = 1) OR (S.IS_HIDDEN = 0)
         ORDER BY S.LEVEL_NO, S.SORT_ORDER, S.NAME`,

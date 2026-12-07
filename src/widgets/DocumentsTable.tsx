@@ -3,16 +3,14 @@ import { type DocumentListItem } from '../shared/api';
 import { ValidityStamp } from '../shared/ui';
 import { ArrowButton } from '../shared/ArrowButton';
 import { toast } from '../shared/lib';
-import type { ViewerFile } from './FileViewer';
 
 interface DocumentsTableProps {
   items: DocumentListItem[];
   sort?: string;
   order?: 'asc' | 'desc';
   onSort: (field: string) => void;
-  onOpenFile: (file: ViewerFile) => void;
-  /** текущий поисковый запрос: с ним просмотрщик перейдёт к совпадению */
-  query?: string;
+  /** один файл — открываем сразу, несколько — сначала выбор */
+  onOpen: (item: DocumentListItem) => void;
 }
 
 const COLUMNS: Array<{ key: string; label: string; sortable?: boolean }> = [
@@ -22,7 +20,7 @@ const COLUMNS: Array<{ key: string; label: string; sortable?: boolean }> = [
   { key: 'files', label: 'Файлы' },
 ];
 
-export function DocumentsTable({ items, sort, order, onSort, onOpenFile, query }: DocumentsTableProps) {
+export function DocumentsTable({ items, sort, order, onSort, onOpen }: DocumentsTableProps) {
   const navigate = useNavigate();
 
   return (
@@ -91,16 +89,11 @@ export function DocumentsTable({ items, sort, order, onSort, onOpenFile, query }
               {item.mainFileId ? (
                 <ArrowButton
                   size="s"
-                  text="Открыть"
+                  text="Просмотр"
                   title="Открыть документ"
                   onClick={(event) => {
                     event.stopPropagation();
-                    onOpenFile({
-                      id: item.mainFileId as number,
-                      name: item.mainFileName || `${item.regNumber}.pdf`,
-                      mime: item.mainFileMime,
-                      query: query?.trim() || undefined,
-                    });
+                    onOpen(item);
                   }}
                 />
               ) : (

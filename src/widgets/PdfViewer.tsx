@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { downloadFile, useFindInFileQuery } from '../shared/api';
@@ -114,6 +114,7 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
     setPageNo(1);
     setPages([]);
     renderedRef.current.forEach((canvas) => canvas.remove());
+    clearTextLayers();
     renderedRef.current.clear();
 
     loadDocument(src)
@@ -157,6 +158,7 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
     tasksRef.current.forEach((task) => task.cancel());
     tasksRef.current.clear();
     renderedRef.current.forEach((canvas) => canvas.remove());
+    clearTextLayers();
     renderedRef.current.clear();
     queueRef.current = [];
 
@@ -186,6 +188,39 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
   }, [status, fit, zoom, pageCount]);
 
   // ------------------------------------------------------------ отрисовка страниц
+
+  /**
+   * Текстовый слой поверх холста: pdf.js раскладывает невидимые span'ы по
+   * странице. Благодаря нему текст можно выделять и искать браузерным Ctrl+F.
+   */
+  const renderTextLayer = useCallback(async (
+    index: number,
+    page: pdfjs.PDFPageProxy,
+    sheet: HTMLDivElement
+  ) => {
+    if (sheet.querySelector('.textLayer')) return;
+    try {
+      const { scale } = metricsRef.current;
+      const viewport = page.getViewport({ scale });
+      const container = document.createElement('div');
+      container.className = 'textLayer';
+      sheet.appendChild(container);
+      const layer = new pdfjs.TextLayer({
+        textContentSource: page.streamTextContent(),
+        container,
+        viewport,
+      });
+      await layer.render();
+    } catch (error) {
+      console.warn('[pdf] текстовый слой не отрисован:', error);
+    }
+  }, []);
+
+  const clearTextLayers = useCallback(() => {
+    sheetRefs.current.forEach((sheet) => {
+      sheet?.querySelectorAll('.textLayer').forEach((element) => element.remove());
+    });
+  }, []);
 
   const renderPage = useCallback(async (index: number) => {
     const pdf = docRef.current;
@@ -225,6 +260,9 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
     if (!sheetRefs.current[index]) return;
     sheet.appendChild(canvas);
     renderedRef.current.set(index, canvas);
+
+    // текстовый слой: по нему можно выделять текст и искать браузерным Ctrl+F
+    await renderTextLayer(index, page, sheet);
 
     // если это страница текущего совпадения — подсветить вхождения
     const activePage = matchesRef.current[activeMatchRef.current]?.page;
@@ -301,6 +339,7 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
         renderedRef.current.delete(index);
         // подсветка больше не нужна — страница ушла из памяти
         sheetRefs.current[index]?.querySelectorAll('.viewer__hl').forEach((element) => element.remove());
+        sheetRefs.current[index]?.querySelectorAll('.textLayer').forEach((element) => element.remove());
       }
     });
 
