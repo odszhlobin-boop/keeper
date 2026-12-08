@@ -868,3 +868,10 @@ a:hover { text-decoration: underline; }
   background: transparent; box-shadow: none; border-radius: 0; overflow: visible;
 }
 .logo-mark svg { display: block; width: 100%; height: 100%; }
+.modal__foot .btn--ghost,
+.modal__foot .btn--subtle {
+  border-color: var(--line-strong);
+  background: var(--surface);
+}
+.modal__foot .btn--ghost:hover:not(:disabled),
+.modal__foot .btn--subtle:hover:not(:disabled) { background: var(--grey-98); }

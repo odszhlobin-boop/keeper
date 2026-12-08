@@ -1019,3 +1019,14 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 
 /* настройки: девять показателей ровной сеткой 3×3 */
 .meta-grid--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* «Отмена» в диалогах — видимая кнопка, а не текст */
+.modal__foot .btn--ghost,
+.modal__foot .btn--subtle {
+  border-color: var(--colorNeutralStroke1);
+  background: var(--colorNeutralBackground1);
+}
+.modal__foot .btn--ghost:hover:not(:disabled),
+.modal__foot .btn--subtle:hover:not(:disabled) {
+  background: var(--colorNeutralBackground1Hover, #f5f5f5);
+}
