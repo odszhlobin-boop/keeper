@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -179,6 +179,7 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
   const [uploadFile, uploadState] = useUploadFileMutation();
   const [deleteFile] = useDeleteFileMutation();
   const confirm = useConfirm();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const onSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -239,11 +240,19 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
       )}
 
       {active ? (
-        <div style={{ marginTop: 14, display: 'grid', gap: 10 }}>
-          <label className="dropzone" style={{ cursor: 'pointer' }}>
-            {uploadState.isLoading ? 'Загрузка…' : 'Перетащите файл или нажмите для выбора (pdf, docx, xlsx, jpg, zip)'}
-            <input type="file" hidden onChange={(event) => void onSelect(event)} />
-          </label>
+        <div style={{ marginTop: 14 }}>
+          <Button loading={uploadState.isLoading} onClick={() => fileInputRef.current?.click()}>
+            Загрузить файл
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            hidden
+            onChange={(event) => void onSelect(event)}
+          />
+          <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>
+            pdf, docx, xlsx, jpg, zip — до 50 МБ
+          </div>
         </div>
       ) : null}
     </div>
