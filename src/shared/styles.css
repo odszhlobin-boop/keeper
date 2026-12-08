@@ -286,7 +286,8 @@ a:hover { text-decoration: underline; }
 
 /* ---------------------------------------------------------------- навигация */
 .sidebar {
-  width: 268px; flex: 0 0 268px;
+  /* на 20% шире прежних 268 px */
+  width: 322px; flex: 0 0 322px;
   border-right: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
   background: var(--colorNeutralBackground2);
   padding: 12px 8px 24px;
