@@ -66,7 +66,8 @@ function MarqueeName({ text }: { text: string }) {
 }
 
 export function SectionTree({ nodes, selectedId, isAdmin, onSelect }: SectionTreeProps) {
-  const total = nodes.reduce((sum, node) => sum + countDocuments(node), 0);
+  // сервер уже отдаёт счётчик с подразделами: складывать детей повторно нельзя
+  const total = nodes.reduce((sum, node) => sum + (node.documentsCount || 0), 0);
 
   return (
     <aside className="sidebar">
@@ -94,11 +95,6 @@ export function SectionTree({ nodes, selectedId, isAdmin, onSelect }: SectionTre
       </div>
     </aside>
   );
-}
-
-function countDocuments(node: SectionNode): number {
-  const own = node.documentsCount || 0;
-  return own + (node.children || []).reduce((sum, child) => sum + countDocuments(child), 0);
 }
 
 function TreeNode({ node, level, selectedId, isAdmin, onSelect }: {

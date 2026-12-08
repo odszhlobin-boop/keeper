@@ -1,4 +1,4 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+﻿import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { getAdminToken } from './lib';
 
 const baseUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`;
@@ -188,17 +188,17 @@ export const api = createApi({
     }),
     createDocument: build.mutation<DocumentFull, FormData>({
       query: (body) => ({ url: '/documents', method: 'POST', body }),
-      invalidatesTags: ['Documents', 'Stats', 'Validity'],
+      invalidatesTags: ['Documents', 'Reference', 'Stats', 'Validity'],
     }),
     updateDocument: build.mutation<DocumentFull, { id: number; body: Record<string, unknown> }>({
       query: ({ id, body }) => ({ url: `/documents/${id}`, method: 'PATCH', body }),
-      invalidatesTags: (_r, _e, { id }) => [{ type: 'Document', id }, 'Documents', 'Validity'],
+      invalidatesTags: (_r, _e, { id }) => [{ type: 'Document', id }, 'Documents', 'Reference', 'Validity'],
     }),
 
     // ---- срок действия
     setValidity: build.mutation<DocumentFull, { id: number; body: FormData }>({
       query: ({ id, body }) => ({ url: `/documents/${id}/validity`, method: 'POST', body }),
-      invalidatesTags: ['Documents', 'Stats', 'Validity', 'Document'],
+      invalidatesTags: ['Documents', 'Reference', 'Stats', 'Validity', 'Document'],
     }),
     cancelDocument: build.mutation<DocumentFull, { id: number; reason: string }>({
       query: ({ id, reason }) => ({ url: `/documents/${id}/cancel`, method: 'POST', body: { reason } }),
@@ -216,7 +216,7 @@ export const api = createApi({
     // ---- корзина
     trashDocument: build.mutation<{ ok: boolean }, number>({
       query: (id) => ({ url: `/documents/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Documents', 'Stats', 'Validity'],
+      invalidatesTags: ['Documents', 'Reference', 'Stats', 'Validity'],
     }),
     restoreDocument: build.mutation<DocumentFull, number>({
       query: (id) => ({ url: `/documents/${id}/restore`, method: 'POST' }),
