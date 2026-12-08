@@ -146,12 +146,14 @@ export function AdminSettingsPage() {
           <Field label="Повтор нового пароля">
             <PasswordInput value={repeat} onChange={(event) => setRepeat(event.target.value)} />
           </Field>
-          <Button variant="primary" loading={state.isLoading} onClick={() => void submit()}>Сменить пароль</Button>
+          <div style={{ marginTop: 'auto', paddingTop: 12 }}>
+            <Button variant="primary" loading={state.isLoading} onClick={() => void submit()}>Сменить пароль</Button>
+          </div>
         </div>
 
         <div className="panel">
           <h2 className="panel__title">Состояние картотеки</h2>
-          <dl className="meta-grid">
+          <dl className="meta-grid meta-grid--three">
             <div>
               <dt>Документов</dt>
               <dd className="mono">{summary?.total ?? '—'}</dd>
@@ -197,6 +199,30 @@ export function AdminSettingsPage() {
       </div>
 
       <div className="panel" style={{ marginTop: 12 }}>
+        <h2 className="panel__title">Резервная копия базы</h2>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Экспорт — полная копия базы в файле <span className="mono">.fbk</span> (gbak). Импорт заменит
+          текущую базу загруженной копией; прежняя останется рядом с файлом базы как
+          <span className="mono"> .before-import-…</span>. Документы и файлы при этом не затрагиваются.
+        </p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Button loading={dbBusy} onClick={() => void exportDatabase()}>
+            Скачать базу (.fbk)
+          </Button>
+          <Button loading={dbBusy} variant="danger" onClick={() => fileInputRef.current?.click()}>
+            Импортировать базу
+          </Button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".fbk"
+            hidden
+            onChange={(event) => void importDatabase(event)}
+          />
+        </div>
+      </div>
+
+      <div className="panel" style={{ marginTop: 12 }}>
         <h2 className="panel__title">Версия программного обеспечения</h2>
         <dl className="meta-grid">
           <div>
@@ -220,30 +246,6 @@ export function AdminSettingsPage() {
           Версию задаёт <span className="mono">package.json</span> серверной части; номер сборки —
           переменная окружения <span className="mono">BUILD_ID</span> (по умолчанию «dev»).
         </p>
-      </div>
-
-      <div className="panel" style={{ marginTop: 12 }}>
-        <h2 className="panel__title">Резервная копия базы</h2>
-        <p className="muted" style={{ marginTop: 0 }}>
-          Экспорт — полная копия базы в файле <span className="mono">.fbk</span> (gbak). Импорт заменит
-          текущую базу загруженной копией; прежняя останется рядом с файлом базы как
-          <span className="mono"> .before-import-…</span>. Документы и файлы при этом не затрагиваются.
-        </p>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Button loading={dbBusy} onClick={() => void exportDatabase()}>
-            Скачать базу (.fbk)
-          </Button>
-          <Button loading={dbBusy} onClick={() => fileInputRef.current?.click()}>
-            Импортировать базу
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".fbk"
-            hidden
-            onChange={(event) => void importDatabase(event)}
-          />
-        </div>
       </div>
     </section>
   );

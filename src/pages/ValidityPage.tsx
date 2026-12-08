@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -112,7 +112,7 @@ export function ValidityPage() {
                           <ArrowButton size="s" text="Открыть" onClick={() => openCard(item)} />
                         ) : null}
                         {active ? (
-                          <Button size="s" variant="primary" onClick={() => setTarget(item)}>Продлить</Button>
+                          <Button size="s" onClick={() => setTarget(item)}>Продлить</Button>
                         ) : null}
                       </div>
                     </td>

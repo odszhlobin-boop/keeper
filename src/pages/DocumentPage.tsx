@@ -241,8 +241,12 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
 
       {active ? (
         <div style={{ marginTop: 14 }}>
-          <Button loading={uploadState.isLoading} onClick={() => fileInputRef.current?.click()}>
-            Загрузить файл
+          <Button
+            variant="primary"
+            loading={uploadState.isLoading}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            + документ
           </Button>
           <input
             ref={fileInputRef}
