@@ -21,9 +21,9 @@ function flatten(nodes: SectionNode[], out: SectionNode[] = []): SectionNode[] {
   return out;
 }
 
-/** Дата «сегодня + N лет» в виде YYYY-MM-DD (локальная зона). */
-function isoYearsFromToday(years: number): string {
-  const date = new Date();
+/** Дата «база + N лет» в виде YYYY-MM-DD; база — дата введения, иначе сегодня. */
+function isoYearsFrom(baseISO: string, years: number): string {
+  const date = baseISO ? new Date(`${baseISO}T00:00:00`) : new Date();
   date.setFullYear(date.getFullYear() + years);
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -50,6 +50,8 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
   const [sectionId, setSectionId] = useState('');
   const [effectiveDate, setEffectiveDate] = useState('');
   const [validUntil, setValidUntil] = useState('');
+  // выбранная галочка «3 года» / «4 года»: срок считается от даты введения
+  const [preset, setPreset] = useState<3 | 4 | null>(null);
   const [notes, setNotes] = useState('');
   // можно выбрать несколько файлов: каждый станет отдельным документом
   const [files, setFiles] = useState<File[]>([]);
@@ -65,8 +67,15 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
     
     setEffectiveDate(initial?.effectiveDate || '');
     setValidUntil(initial?.validUntil || '');
+    setPreset(null);
     setNotes(initial?.notes || '');
   }, [open, initial]);
+
+  // дата введения изменилась — пересчитываем срок по выбранной галочке
+  useEffect(() => {
+    if (!preset) return;
+    setValidUntil(isoYearsFrom(effectiveDate, preset));
+  }, [effectiveDate, preset]);
 
   const sections = flatten(bundle?.sections || []);
   const saving = createState.isLoading || updateState.isLoading;
@@ -181,22 +190,34 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
           <Input id="doc-effective" type="date" value={effectiveDate} onChange={(event) => setEffectiveDate(event.target.value)} />
         </Field>
         <Field label="Действует до" htmlFor="doc-valid" hint="Пусто — бессрочный документ">
-          <Input id="doc-valid" type="date" value={validUntil} onChange={(event) => setValidUntil(event.target.value)} />
+          <Input
+            id="doc-valid"
+            type="date"
+            value={validUntil}
+            onChange={(event) => {
+              setPreset(null);
+              setValidUntil(event.target.value);
+            }}
+          />
           <div className="preset-row">
-            {[3, 4].map((years) => {
-              const target = isoYearsFromToday(years);
-              const active = validUntil === target;
-              return (
-                <label key={years} className="preset-check">
-                  <input
-                    type="checkbox"
-                    checked={active}
-                    onChange={(event) => setValidUntil(event.target.checked ? target : '')}
-                  />
-                  {years} года
-                </label>
-              );
-            })}
+            {([3, 4] as const).map((years) => (
+              <label key={years} className="preset-check">
+                <input
+                  type="checkbox"
+                  checked={preset === years}
+                  onChange={(event) => {
+                    if (!event.target.checked) {
+                      setPreset(null);
+                      setValidUntil('');
+                      return;
+                    }
+                    setPreset(years);
+                    setValidUntil(isoYearsFrom(effectiveDate, years));
+                  }}
+                />
+                {years} года
+              </label>
+            ))}
           </div>
         </Field>
       </div>
