@@ -78,6 +78,9 @@ router.post('/files', ADMIN, filesService.upload.single('file'), filesService.fi
       }
     }
 
+    // имя вложения участвует в поиске
+    await documentsService.rebuildSearchText(documentId);
+
     const row = await db.queryOne('SELECT * FROM DOC_FILES WHERE ID = ?', [Number(inserted.id)]);
     res.status(201).json(toDto(row));
   } catch (error) {
@@ -156,6 +159,7 @@ router.delete('/files/:id', ADMIN, async (req, res, next) => {
     if (!row) throw notFound('Файл не найден');
 
     await db.execute('UPDATE DOC_FILES SET IS_DELETED = 1 WHERE ID = ?', [id]);
+    await documentsService.rebuildSearchText(Number(row.document_id));
     await audit.writeAudit({
       action: 'DELETE_FILE', entity: 'FILE', entityId: id,
       documentId: Number(row.document_id), payload: { name: row.original_name }, req,

@@ -21,8 +21,7 @@ function normalize(value) {
 }
 
 /**
- * Денормализованное поле карточки: номер, название, аннотация, ключевые слова,
- * раздел. Всё в верхнем регистре и с «е» вместо «ё», чтобы запрос совпадал.
+ * Денормализованное поле карточки: номер, название, раздел и имена файлов. Всё в верхнем регистре и с «е» вместо «ё», чтобы запрос совпадал.
  */
 function buildSearchText(parts) {
   const chunks = [
@@ -30,6 +29,7 @@ function buildSearchText(parts) {
     parts.title,
     parts.sectionName,
     parts.sectionPath,
+    parts.fileNames,
   ];
   return normalize(chunks.filter(Boolean).join(' | ')).slice(0, 8000);
 }

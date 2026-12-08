@@ -355,10 +355,19 @@ async function rebuildSearchText(documentId) {
   );
   if (!row) return;
 
+  // имена вложений тоже ищем: «Belgee_X50plus…xlsx» находится по «belgee»
+  const files = await db.query(
+    `SELECT ORIGINAL_NAME FROM DOC_FILES
+      WHERE DOCUMENT_ID = ? AND IS_DELETED = 0
+      ORDER BY ID`,
+    [documentId]
+  );
+
   const text = buildSearchText({
     regNumber: row.reg_number || '',
     title: row.title,
     sectionName: row.section_name,
+    fileNames: files.map((file) => file.original_name).join(' | '),
   });
 
   await db.execute('UPDATE DOCUMENTS SET SEARCH_TEXT = ? WHERE ID = ?', [text, documentId]);
