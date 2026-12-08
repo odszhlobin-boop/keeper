@@ -1,9 +1,16 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useChangeAdminPasswordMutation, useGetSummaryQuery } from '../shared/api';
 import { Button, EmptyState, Field, PasswordInput, useConfirm } from '../shared/ui';
 import { formatBytes, formatDate, getAdminToken, toast } from '../shared/lib';
+
+interface VersionInfo {
+  version: string;
+  build: string;
+  apiVersion: string;
+  mode: string;
+}
 
 function apiBase(): string {
   return `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`;
@@ -20,6 +27,16 @@ export function AdminSettingsPage() {
   const [error, setError] = useState<string | null>(null);
   const [dbBusy, setDbBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [version, setVersion] = useState<VersionInfo | null>(null);
+
+  // версия ПО — публичный /version рядом с /healthz
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+    fetch(`${base}/version`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then(setVersion)
+      .catch(() => {});
+  }, []);
 
   if (!active) {
     return (
@@ -177,6 +194,32 @@ export function AdminSettingsPage() {
             текущую сессию — завершите её кнопкой «Выключить», если это необходимо.
           </p>
         </div>
+      </div>
+
+      <div className="panel" style={{ marginTop: 12 }}>
+        <h2 className="panel__title">Версия программного обеспечения</h2>
+        <dl className="meta-grid">
+          <div>
+            <dt>Версия</dt>
+            <dd className="mono">{version ? version.version : '—'}</dd>
+          </div>
+          <div>
+            <dt>Сборка</dt>
+            <dd className="mono">{version ? version.build : '—'}</dd>
+          </div>
+          <div>
+            <dt>Режим</dt>
+            <dd className="mono">{version ? version.mode : '—'}</dd>
+          </div>
+          <div>
+            <dt>Версия API</dt>
+            <dd className="mono">{version ? version.apiVersion : '—'}</dd>
+          </div>
+        </dl>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Версию задаёт <span className="mono">package.json</span> серверной части; номер сборки —
+          переменная окружения <span className="mono">BUILD_ID</span> (по умолчанию «dev»).
+        </p>
       </div>
 
       <div className="panel" style={{ marginTop: 12 }}>

@@ -1001,3 +1001,12 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 .viewer__page .textLayer span::selection,
 .viewer__page .textLayer br::selection { background: rgba(0, 120, 215, .28); }
 .viewer__page .textLayer .endOfContent { position: absolute; inset: 100% 0 0; }
+
+/* быстрые сроки под полем «Действует до» */
+.preset-row { display: flex; gap: 14px; margin-top: 8px; flex-wrap: wrap; }
+.preset-check {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--fontSizeBase200); color: var(--colorNeutralForeground2);
+  cursor: pointer; user-select: none;
+}
+.preset-check input { width: 14px; height: 14px; cursor: pointer; accent-color: var(--colorBrandBackground); }

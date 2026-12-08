@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -135,12 +135,10 @@ router.post('/documents', ADMIN, maybeFile, async (req, res, next) => {
     // номер необязателен: можно завести карточку без обозначения
     const regNumber = v.str(body.regNumber, 'regNumber', { max: 50 });
     const title = v.str(body.title, 'title', { required: true, max: 500 });
-    const annotation = v.str(body.annotation, 'annotation', { max: 4000 });
     const sectionId = v.int(body.sectionId, 'sectionId', { required: true });
     const docDate = v.date(body.docDate, 'docDate');
     const effectiveDate = v.date(body.effectiveDate, 'effectiveDate');
     const validUntil = v.date(body.validUntil, 'validUntil');
-    const keywords = v.str(body.keywords, 'keywords', { max: 1000 });
     const notes = v.str(body.notes, 'notes', { max: 2000 });
 
     assertDates(effectiveDate, validUntil);
@@ -150,10 +148,10 @@ router.post('/documents', ADMIN, maybeFile, async (req, res, next) => {
     // Проверка checkRegNumber осталась для подсказки в интерфейсе.
 
     const inserted = await db.queryOne(
-      `INSERT INTO DOCUMENTS (REG_NUMBER, TITLE, ANNOTATION, SECTION_ID,
-                              DOC_DATE, EFFECTIVE_DATE, VALID_UNTIL, KEYWORDS, NOTES)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING ID`,
-      [regNumber, title, annotation, sectionId, docDate, effectiveDate, validUntil, keywords, notes]
+      `INSERT INTO DOCUMENTS (REG_NUMBER, TITLE, SECTION_ID,
+                              DOC_DATE, EFFECTIVE_DATE, VALID_UNTIL, NOTES)
+       VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING ID`,
+      [regNumber, title, sectionId, docDate, effectiveDate, validUntil, notes]
     );
     const documentId = Number(inserted.id);
 
@@ -204,7 +202,6 @@ router.patch('/documents/:id', ADMIN, async (req, res, next) => {
       push('REG_NUMBER', v.str(body.regNumber, 'regNumber', { max: 50 }));
     }
     if (body.title !== undefined) push('TITLE', v.str(body.title, 'title', { required: true, max: 500 }));
-    if (body.annotation !== undefined) push('ANNOTATION', v.str(body.annotation, 'annotation', { max: 4000 }));
     if (body.sectionId !== undefined) {
       const sectionId = v.int(body.sectionId, 'sectionId', { required: true });
       await assertSection(sectionId);
@@ -213,7 +210,6 @@ router.patch('/documents/:id', ADMIN, async (req, res, next) => {
     if (body.docDate !== undefined) push('DOC_DATE', v.date(body.docDate, 'docDate'));
     if (body.effectiveDate !== undefined) push('EFFECTIVE_DATE', v.date(body.effectiveDate, 'effectiveDate'));
     if (body.validUntil !== undefined) push('VALID_UNTIL', v.date(body.validUntil, 'validUntil'));
-    if (body.keywords !== undefined) push('KEYWORDS', v.str(body.keywords, 'keywords', { max: 1000 }));
     if (body.notes !== undefined) push('NOTES', v.str(body.notes, 'notes', { max: 2000 }));
 
     const nextEffective = body.effectiveDate !== undefined

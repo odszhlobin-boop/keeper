@@ -26,9 +26,9 @@ const VALIDITY_LABELS = {
 };
 
 const SELECT_BASE = `
-  SELECT D.ID, D.REG_NUMBER, D.TITLE, D.ANNOTATION, D.SECTION_ID,
+  SELECT D.ID, D.REG_NUMBER, D.TITLE, D.SECTION_ID,
          D.DOC_DATE, D.EFFECTIVE_DATE, D.VALID_UNTIL, D.IS_CANCELLED,
-         D.KEYWORDS, D.NOTES, D.ROW_VERSION, D.IS_DELETED, D.CREATED_AT, D.UPDATED_AT,
+         D.NOTES, D.ROW_VERSION, D.IS_DELETED, D.CREATED_AT, D.UPDATED_AT,
          S.NAME AS SECTION_NAME, S.PATH AS SECTION_PATH, S.COLOR AS SECTION_COLOR,
          S.IS_ARCHIVED AS SECTION_ARCHIVED, S.IS_HIDDEN AS SECTION_HIDDEN,
          (SELECT COUNT(*) FROM DOC_FILES F
@@ -92,7 +92,6 @@ function toListItem(row) {
     id: Number(row.id),
     regNumber: row.reg_number || '',
     title: row.title,
-    annotation: row.annotation,
     section: row.section_id
       ? {
         id: Number(row.section_id),
@@ -276,7 +275,6 @@ async function getDocument(id) {
 
   return {
     ...item,
-    keywords: row.keywords,
     notes: row.notes,
     textInfo: {
       chars: textRow ? Number(textRow.char_count) : 0,
@@ -348,7 +346,7 @@ async function validityQueue(windowDays = EXPIRING_SOON_DAYS) {
 /** Полнотекстовый поисковый текст: пересобирается при изменении карточки. */
 async function rebuildSearchText(documentId) {
   const row = await db.queryOne(
-    `SELECT D.ID, D.REG_NUMBER, D.TITLE, D.ANNOTATION, D.KEYWORDS,
+    `SELECT D.ID, D.REG_NUMBER, D.TITLE,
             S.NAME AS SECTION_NAME
        FROM DOCUMENTS D
        LEFT JOIN SECTIONS S ON S.ID = D.SECTION_ID
@@ -360,8 +358,6 @@ async function rebuildSearchText(documentId) {
   const text = buildSearchText({
     regNumber: row.reg_number || '',
     title: row.title,
-    annotation: row.annotation,
-    keywords: row.keywords,
     sectionName: row.section_name,
   });
 

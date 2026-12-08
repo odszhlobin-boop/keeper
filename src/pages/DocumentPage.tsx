@@ -102,8 +102,6 @@ export function DocumentPage() {
               ) : null}
             </div>
           </div>
-
-          {document.annotation ? <p style={{ margin: 0, maxWidth: '90ch' }}>{document.annotation}</p> : null}
         </div>
 
         <Tabs<TabKey>

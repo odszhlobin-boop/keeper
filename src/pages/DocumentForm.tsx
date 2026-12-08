@@ -21,6 +21,15 @@ function flatten(nodes: SectionNode[], out: SectionNode[] = []): SectionNode[] {
   return out;
 }
 
+/** Дата «сегодня + N лет» в виде YYYY-MM-DD (локальная зона). */
+function isoYearsFromToday(years: number): string {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() + years);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 /** «СТП 09110.20.818-12 Инструкция…pdf» → номер и название для отдельного документа. */
 function splitFileName(fileName: string): { reg: string; name: string } {
   const base = fileName.replace(/\.[^.]+$/, '').replace(/\s+/g, ' ').trim();
@@ -173,6 +182,22 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
         </Field>
         <Field label="Действует до" htmlFor="doc-valid" hint="Пусто — бессрочный документ">
           <Input id="doc-valid" type="date" value={validUntil} onChange={(event) => setValidUntil(event.target.value)} />
+          <div className="preset-row">
+            {[3, 4].map((years) => {
+              const target = isoYearsFromToday(years);
+              const active = validUntil === target;
+              return (
+                <label key={years} className="preset-check">
+                  <input
+                    type="checkbox"
+                    checked={active}
+                    onChange={(event) => setValidUntil(event.target.checked ? target : '')}
+                  />
+                  {years} года
+                </label>
+              );
+            })}
+          </div>
         </Field>
       </div>
 
@@ -187,7 +212,15 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
             className="input"
             type="file"
             multiple
-            onChange={(event) => setFiles(Array.from(event.target.files || []))}
+            onChange={(event) => {
+              const next = Array.from(event.target.files || []);
+              setFiles(next);
+              // один файл — подставляем его имя без расширения в «Наименование»
+              if (next.length === 1) {
+                const name = next[0].name.replace(/\.[^.]+$/, '').replace(/\s+/g, ' ').trim();
+                if (name && !title.trim()) setTitle(name.slice(0, 500));
+              }
+            }}
           />
         </Field>
       ) : null}

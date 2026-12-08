@@ -56,7 +56,6 @@ export interface DocumentListItem {
   id: number;
   regNumber: string;
   title: string;
-  annotation: string | null;
   section: SectionRef | null;
   docDate: string | null;
   effectiveDate: string | null;
@@ -109,7 +108,6 @@ export interface DocumentTextDto {
 }
 
 export interface DocumentFull extends DocumentListItem {
-  keywords: string | null;
   notes: string | null;
   files: FileDto[];
   history: AuditDto[];

@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * Поиск по картотеке: нормализация, разбор запроса и денормализованное поле.
@@ -28,8 +28,6 @@ function buildSearchText(parts) {
   const chunks = [
     parts.regNumber,
     parts.title,
-    parts.annotation,
-    parts.keywords,
     parts.sectionName,
     parts.sectionPath,
   ];
