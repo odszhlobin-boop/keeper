@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useChangeAdminPasswordMutation, useGetSummaryQuery } from '../shared/api';
 import { Button, EmptyState, Field, PasswordInput, useConfirm } from '../shared/ui';
-import { formatBytes, formatDate, getAdminToken, toast } from '../shared/lib';
+import { formatBytes, formatDate, formatDateTime, getAdminToken, toast } from '../shared/lib';
+import { getStorageInfo, useOfflineSync } from '../shared/offline';
 
 interface VersionInfo {
   version: string;
@@ -28,6 +29,8 @@ export function AdminSettingsPage() {
   const [dbBusy, setDbBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [version, setVersion] = useState<VersionInfo | null>(null);
+  const { lastSync, progress: offlineProgress, sync: syncOffline } = useOfflineSync();
+  const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
 
   // версия ПО — публичный /version рядом с /healthz
   useEffect(() => {
@@ -37,6 +40,26 @@ export function AdminSettingsPage() {
       .then(setVersion)
       .catch(() => {});
   }, []);
+
+  // занятое место в кэше обновляем после каждой синхронизации
+  useEffect(() => {
+    void getStorageInfo().then(setStorage);
+  }, [offlineProgress]);
+
+  const runOfflineSync = async () => {
+    try {
+      const result = await syncOffline();
+      if (!result) return;
+      toast(
+        result.failed
+          ? `Офлайн-копия: ${result.documents} документов, ошибок ${result.failed}`
+          : `Офлайн-копия обновлена: ${result.documents} документов`,
+        result.failed ? 'error' : 'success',
+      );
+    } catch {
+      toast('Не удалось обновить офлайн-копию — проверьте связь с сервером', 'error');
+    }
+  };
 
   if (!active) {
     return (
@@ -195,6 +218,36 @@ export function AdminSettingsPage() {
             Пароль админ-режима хранится только в виде хеша в таблице настроек. Смена пароля не выключает
             текущую сессию — завершите её кнопкой «Выключить», если это необходимо.
           </p>
+        </div>
+      </div>
+
+      <div className="panel" style={{ marginTop: 12 }}>
+        <h2 className="panel__title">Офлайн-доступ</h2>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Приложение можно установить как PWA. Кнопка ниже заранее загружает реестр и карточки:
+          без сети они откроются из кэша браузера. Файлы документов доступны офлайн только после
+          того, как их открывали; поиск по тексту без сети не работает — он выполняется на сервере.
+        </p>
+        <dl className="meta-grid meta-grid--three">
+          <div>
+            <dt>Данные на</dt>
+            <dd className="mono">{lastSync ? formatDateTime(lastSync) : '—'}</dd>
+          </div>
+          <div>
+            <dt>Занято кэшем</dt>
+            <dd className="mono">{storage ? formatBytes(storage.usage) : '—'}</dd>
+          </div>
+          <div>
+            <dt>Доступно браузеру</dt>
+            <dd className="mono">{storage ? formatBytes(storage.quota) : '—'}</dd>
+          </div>
+        </dl>
+        <div style={{ marginTop: 12 }}>
+          <Button loading={Boolean(offlineProgress)} onClick={() => void runOfflineSync()}>
+            {offlineProgress
+              ? `Сохранение ${offlineProgress.done}/${offlineProgress.total}`
+              : 'Обновить офлайн-данные'}
+          </Button>
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 ﻿import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { touchLastSync } from './offline';
 import { getAdminToken } from './lib';
 
 const baseUrl = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`;
@@ -147,16 +148,25 @@ function cleanParams(params: ListParams): ListParams {
   return out;
 }
 
+const rawBaseQuery = fetchBaseQuery({
+  baseUrl,
+  prepareHeaders: (headers) => {
+    const token = getAdminToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    return headers;
+  },
+});
+
+// каждый успешный ответ — повод обновить отметку «данные на …» для офлайна
+const baseQuery: typeof rawBaseQuery = async (args, apiArg, extraOptions) => {
+  const result = await rawBaseQuery(args, apiArg, extraOptions);
+  if (!result.error) touchLastSync();
+  return result;
+};
+
 export const api = createApi({
   reducerPath: 'api',
-  baseQuery: fetchBaseQuery({
-    baseUrl,
-    prepareHeaders: (headers) => {
-      const token = getAdminToken();
-      if (token) headers.set('Authorization', `Bearer ${token}`);
-      return headers;
-    },
-  }),
+  baseQuery,
   tagTypes: ['Documents', 'Document', 'Reference', 'Validity', 'Audit', 'Session', 'Stats'],
   endpoints: (build) => ({
     // ---- картотека

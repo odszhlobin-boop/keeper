@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAdmin } from '../app/admin';
 import { useGetSummaryQuery } from '../shared/api';
 import { Button, Field, Modal, PasswordInput } from '../shared/ui';
-import { toast } from '../shared/lib';
+import { formatDateTime, toast } from '../shared/lib';
+import { useOfflineSync } from '../shared/offline';
 import { LogoMark } from './LogoMark';
 
 /** Событие Chrome «можно установить приложение». В стандарт DOM пока не попало. */
@@ -33,11 +34,28 @@ export function Shell() {
   const { data: summary } = useGetSummaryQuery();
   const [serverDown, setServerDown] = useState(false);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const { lastSync, progress: syncing, sync: syncOffline } = useOfflineSync();
 
   // поле в шапке показывает действующий фильтр поиска, в том числе из ссылки
   useEffect(() => {
     setSearch(new URLSearchParams(location.search).get('q') || '');
   }, [location.search]);
+
+  /** Заранее прогружает реестр и карточки, чтобы они открылись без сети. */
+  const runOfflineSync = async () => {
+    try {
+      const result = await syncOffline();
+      if (!result) return;
+      toast(
+        result.failed
+          ? `Офлайн-копия: ${result.documents} документов, ошибок ${result.failed}`
+          : `Офлайн-копия обновлена: ${result.documents} документов`,
+        result.failed ? 'error' : 'success',
+      );
+    } catch {
+      toast('Не удалось обновить офлайн-копию — проверьте связь с сервером', 'error');
+    }
+  };
 
   // Установка как приложение: браузер сам решает, когда предложить,
   // мы лишь показываем кнопку, если он это предложил
@@ -171,6 +189,19 @@ export function Shell() {
               Установить
             </Button>
           ) : null}
+          {!serverDown ? (
+            <Button
+              size="s"
+              variant="subtle"
+              loading={Boolean(syncing)}
+              title={lastSync
+                ? `Офлайн-копия: данные на ${formatDateTime(lastSync)}`
+                : 'Сохранить данные для работы без сети'}
+              onClick={() => void runOfflineSync()}
+            >
+              {syncing ? `${syncing.done}/${syncing.total}` : 'Офлайн-копия'}
+            </Button>
+          ) : null}
           {active ? <span className="admin-badge">Админ-режим</span> : null}
           {active ? (
             <Button size="s" onClick={() => void drop()} loading={busy}>Выключить</Button>
@@ -188,7 +219,10 @@ export function Shell() {
       {serverDown ? (
         <div className="offline-strip" role="status" aria-live="polite">
           <b>Нет связи с сервером.</b>
-          <span>Показаны сохранённые данные. Изменения станут доступны после восстановления связи.</span>
+          <span>
+            Показаны сохранённые данные{lastSync ? ` на ${formatDateTime(lastSync)}` : ''}.
+            Изменения станут доступны после восстановления связи.
+          </span>
         </div>
       ) : null}
 
