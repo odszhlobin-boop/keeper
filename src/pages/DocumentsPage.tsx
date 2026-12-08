@@ -264,12 +264,11 @@ export function DocumentsPage() {
         <div className="file-picker">
           {(picker?.files || []).map((file) => (
             <div className="file-picker__row" key={file.id}>
-              <div style={{ minWidth: 0 }}>
+              <div className="file-picker__name">
                 <b>{file.originalName}</b>
                 <div className="muted">{formatBytes(file.sizeBytes)}</div>
               </div>
               <ArrowButton
-                size="s"
                 text="Просмотр"
                 onClick={(event) => {
                   event.stopPropagation();

@@ -1,4 +1,4 @@
-﻿import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { type DocumentListItem } from '../shared/api';
 import { ValidityStamp } from '../shared/ui';
 import { ArrowButton } from '../shared/ArrowButton';
@@ -88,7 +88,6 @@ export function DocumentsTable({ items, sort, order, onSort, onOpen }: Documents
             <td>
               {item.mainFileId ? (
                 <ArrowButton
-                  size="s"
                   text="Просмотр"
                   title="Открыть документ"
                   onClick={(event) => {

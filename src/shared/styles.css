@@ -973,10 +973,14 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 /* выбор файла, если у карточки их несколько */
 .file-picker { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow: auto; }
 .file-picker__row {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 12px; border: 1px solid var(--colorNeutralStroke2);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 14px; border: 1px solid var(--colorNeutralStroke2);
   border-radius: var(--borderRadiusLarge);
 }
+.file-picker__name { min-width: 0; }
+.file-picker__name b { display: block; overflow-wrap: anywhere; }
+/* кнопка не сжимается из-за длинного имени файла */
+.file-picker__row > .arrow-btn { flex: 0 0 auto; }
 
 /* текстовый слой pdf.js поверх холста: выделение текста мышью */
 .viewer__page .textLayer {
