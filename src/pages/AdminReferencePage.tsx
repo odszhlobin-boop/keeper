@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -116,7 +116,7 @@ export function AdminReferencePage() {
       <div className="page-head">
         <div>
           <h1 className="page-title">Справочники</h1>
-          <p className="page-sub">Разделы картотеки и теги</p>
+          <p className="page-sub">Разделы картотеки</p>
         </div>
       </div>
 

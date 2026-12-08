@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useGetSummaryQuery } from '../shared/api';
@@ -157,7 +157,7 @@ export function Shell() {
           <input
             ref={searchRef}
             className="input"
-            placeholder="Поиск по номеру, названию, тегам…  /"
+            placeholder="Поиск по номеру, названию и тексту…  /"
             value={search}
             onChange={(event) => {
               const value = event.target.value;
