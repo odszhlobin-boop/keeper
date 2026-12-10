@@ -24,17 +24,38 @@ const ADMIN = adminMode.requireAdmin;
 const upload = multer({
   storage: multer.diskStorage({
     destination: os.tmpdir(),
-    filename: (_req, _file, done) => done(null, `keeper-import-${Date.now()}.fbk`),
+    filename: (_req, file, done) => {
+      const ext = /\.fbk$/i.test(file.originalname) ? '.fbk' : '.zip';
+      done(null, `keeper-import-${Date.now()}${ext}`);
+    },
   }),
-  limits: { fileSize: 1024 * 1024 * 1024 },
+  // полный архив содержит базу и все документы — лимит щедрый
+  limits: { fileSize: 4 * 1024 * 1024 * 1024 },
   fileFilter: (_req, file, done) => {
-    if (!/\.fbk$/i.test(file.originalname)) {
-      done(badRequest('Нужен файл резервной копии .fbk', { field: 'file' }));
+    if (!/\.(fbk|zip)$/i.test(file.originalname)) {
+      done(badRequest('Нужен полный архив .zip или резервная копия .fbk', { field: 'file' }));
       return;
     }
     done(null, true);
   },
 });
+
+/** Рекурсивное копирование каталога; возвращает число скопированных файлов. */
+function copyTree(src, dst) {
+  let copied = 0;
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const from = path.join(src, entry.name);
+    const to = path.join(dst, entry.name);
+    if (entry.isDirectory()) {
+      copied += copyTree(from, to);
+    } else {
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(from, to);
+      copied += 1;
+    }
+  }
+  return copied;
+}
 
 /** Скачать резервную копию базы. */
 router.get('/admin/db/export', ADMIN, async (req, res, next) => {
@@ -42,12 +63,54 @@ router.get('/admin/db/export', ADMIN, async (req, res, next) => {
   const temp = path.join(os.tmpdir(), `keeper-backup-${stamp}.fbk`);
   try {
     await backup.backup(temp);
-    await audit.writeAudit({ action: 'DB_EXPORT', entity: 'SETTINGS', req });
+    await audit.writeAudit({ action: 'DB_EXPORT', entity: 'SETTINGS', payload: { mode: 'fbk' }, req });
     res.download(temp, `keeper-backup-${stamp}.fbk`, () => {
       fs.unlink(temp, () => {});
     });
   } catch (error) {
     fs.unlink(temp, () => {});
+    next(error);
+  }
+});
+
+/**
+ * Полный пакет переноса: один zip с базой (.fbk) и всеми файлами документов.
+ * Именно его нужно переносить на другой компьютер — карточки откроются сразу.
+ */
+router.get('/admin/db/export/full', ADMIN, async (req, res, next) => {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'keeper-full-'));
+  const fbk = path.join(workDir, 'database.fbk');
+  const manifestPath = path.join(workDir, 'manifest.json');
+  const archive = path.join(os.tmpdir(), `keeper-full-backup-${stamp}.zip`);
+  try {
+    await backup.backup(fbk);
+
+    const documentsRow = await db.queryOne('SELECT COUNT(*) AS CNT FROM DOCUMENTS WHERE IS_DELETED = 0');
+    const filesRow = await db.queryOne('SELECT COUNT(*) AS CNT FROM DOC_FILES WHERE IS_DELETED = 0');
+    fs.writeFileSync(manifestPath, JSON.stringify({
+      format: 'keeper-full-export',
+      version: 1,
+      appVersion: require('../../package.json').version,
+      exportedAt: new Date().toISOString(),
+      documents: Number(documentsRow.cnt),
+      files: Number(filesRow.cnt),
+    }));
+
+    await backup.createFullArchive(archive, fbk, manifestPath);
+    await audit.writeAudit({
+      action: 'DB_EXPORT',
+      entity: 'SETTINGS',
+      payload: { mode: 'full', documents: Number(documentsRow.cnt), files: Number(filesRow.cnt) },
+      req,
+    });
+    res.download(archive, `keeper-full-backup-${stamp}.zip`, () => {
+      fs.rmSync(workDir, { recursive: true, force: true });
+      fs.unlink(archive, () => {});
+    });
+  } catch (error) {
+    fs.rmSync(workDir, { recursive: true, force: true });
+    fs.unlink(archive, () => {});
     next(error);
   }
 });
@@ -112,22 +175,50 @@ router.get('/admin/files/check', ADMIN, async (_req, res, next) => {
   }
 });
 
-/** Загрузить резервную копию и заменить ею текущую базу. */
+/**
+ * Загрузить резервную копию и заменить ею текущую базу.
+ * Принимает полный архив .zip (база + файлы документов) или одиночный .fbk.
+ */
 router.post('/admin/db/import', ADMIN, upload.single('file'), async (req, res, next) => {
-  if (!req.file) return next(badRequest('Приложите файл .fbk', { field: 'file' }));
-  const fbk = req.file.path;
+  if (!req.file) return next(badRequest('Приложите полный архив .zip или копию .fbk', { field: 'file' }));
+  const uploadPath = req.file.path;
   const current = config.firebird.database;
   const dir = path.dirname(current);
   const stamp = Date.now();
   const restored = path.join(dir, `keeper-restored-${stamp}.fdb`);
   const previous = `${current}.before-import-${stamp}`;
+  // рабочий каталог для распаковки полного архива
+  const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'keeper-unpack-'));
+  let fbk = uploadPath;
+  let documentsDir = null;
+  let filesCopied = 0;
   let swapped = false;
 
   try {
+    // полный архив: достаём database.fbk и папку documents
+    if (/\.zip$/i.test(req.file.originalname)) {
+      await backup.extractArchive(uploadPath, workDir);
+      const found = fs.readdirSync(workDir).find((name) => /\.fbk$/i.test(name));
+      if (!found) {
+        throw badRequest('В архиве нет резервной копии базы (.fbk) — это не пакет KEEPER', { field: 'file' });
+      }
+      fbk = path.join(workDir, found);
+      const docs = path.join(workDir, 'documents');
+      if (fs.existsSync(docs)) documentsDir = docs;
+    }
+
     console.log('[db] restore →', restored);
     await backup.restore(fbk, restored);
     const documents = await checkDatabase(restored);
     console.log('[db] восстановлено, документов:', documents);
+
+    // файлы копируем ДО подмены базы: сбой копирования не трогает текущую базу.
+    // имена файлов — UUID, слияние с существующей папкой безопасно
+    if (documentsDir) {
+      console.log('[db] копирую файлы документов');
+      filesCopied = copyTree(documentsDir, path.join(config.files.root, 'documents'));
+      console.log('[db] файлов скопировано:', filesCopied);
+    }
 
     // останавливаем пул, отключаем клиентов и подменяем файл
     console.log('[db] останавливаю базу');
@@ -153,15 +244,16 @@ router.post('/admin/db/import', ADMIN, upload.single('file'), async (req, res, n
     await audit.writeAudit({
       action: 'DB_IMPORT',
       entity: 'SETTINGS',
-      payload: { documents, missingFiles: integrity.missingCount },
+      payload: { documents, filesCopied, missingFiles: integrity.missingCount },
       req,
     });
 
-    // база могла приехать с другого сервера: предупреждаем о файлах,
+    // база могла приехать без файлов (голый .fbk): предупреждаем о записях,
     // которые физически остались в FILES_ROOT прежнего сервера
     res.json({
       ok: true,
       documents,
+      filesCopied,
       missingFiles: integrity.missingCount,
       backup: previous,
     });
@@ -183,7 +275,8 @@ router.post('/admin/db/import', ADMIN, upload.single('file'), async (req, res, n
     }
     next(error);
   } finally {
-    fs.unlink(fbk, () => {});
+    fs.rmSync(workDir, { recursive: true, force: true });
+    fs.unlink(uploadPath, () => {});
     fs.unlink(restored, () => {});
   }
 });

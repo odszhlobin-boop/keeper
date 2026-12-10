@@ -95,21 +95,31 @@ export function AdminSettingsPage() {
     );
   }
 
-  const exportDatabase = async () => {
+  /**
+   * Выгрузка базы. full=true — пакет «база + файлы документов» одним .zip
+   * (для переноса на другой компьютер); false — только записи, .fbk.
+   */
+  const exportDatabase = async (full: boolean) => {
     setDbBusy(true);
     try {
       const token = getAdminToken();
-      const response = await fetch(`${apiBase()}/admin/db/export`, {
+      const response = await fetch(`${apiBase()}/admin/db/export${full ? '/full' : ''}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!response.ok) throw new Error('Не удалось выгрузить базу');
       const blob = await response.blob();
+      const stamp = new Date().toISOString().slice(0, 10);
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = `keeper-backup-${new Date().toISOString().slice(0, 10)}.fbk`;
+      link.download = full ? `keeper-full-backup-${stamp}.zip` : `keeper-backup-${stamp}.fbk`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-      toast('Резервная копия скачана', 'success');
+      toast(
+        full
+          ? 'Полный пакет скачан: база и файлы документов. Переносите на другой компьютер именно его'
+          : 'Резервная копия базы скачана (.fbk, без файлов)',
+        'success',
+      );
     } catch (exportError) {
       toast((exportError as Error).message || 'Не удалось выгрузить базу', 'error');
     } finally {
@@ -122,9 +132,12 @@ export function AdminSettingsPage() {
     event.target.value = '';
     if (!file) return;
 
+    const fullArchive = /\.zip$/i.test(file.name);
     const ok = await confirm({
       title: 'Заменить базу этой копией?',
-      description: 'Текущая база будет сохранена рядом с файлом как резервная. После импорта страница перезагрузится.',
+      description: fullArchive
+        ? 'Полный архив: база будет заменена, файлы документов скопируются в папку сервера. Прежняя база останется рядом как резервная.'
+        : 'Копия .fbk: будут заменены только записи базы, файлы документов не переносятся. Прежняя база останется рядом как резервная.',
       confirmLabel: 'Импортировать',
       danger: true,
     });
@@ -148,6 +161,8 @@ export function AdminSettingsPage() {
           + 'Скопируйте папку файлов с прежнего сервера (проверка — ниже).',
           'error',
         );
+      } else if (body.filesCopied > 0) {
+        toast(`База заменена: документов ${body.documents}, файлов скопировано: ${body.filesCopied}`, 'success');
       } else {
         toast(`База заменена: документов ${body.documents}`, 'success');
       }
@@ -283,15 +298,19 @@ export function AdminSettingsPage() {
       </div>
 
       <div className="panel" style={{ marginTop: 12 }}>
-        <h2 className="panel__title">Резервная копия базы</h2>
+        <h2 className="panel__title">Резервная копия и перенос базы</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Экспорт — полная копия базы в файле <span className="mono">.fbk</span> (gbak). Импорт заменит
-          текущую базу загруженной копией; прежняя останется рядом с файлом базы как
-          <span className="mono"> .before-import-…</span>. Документы и файлы при этом не затрагиваются.
+          <b>Полный пакет</b> (.zip) содержит базу и все файлы документов — переносите на другой
+          компьютер его, карточки откроются сразу. <b>Только база</b> (.fbk) — быстрый бэкап записей
+          без файлов. Импорт понимает оба формата; прежняя база остаётся рядом с файлом базы как
+          <span className="mono"> .before-import-…</span>.
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Button loading={dbBusy} onClick={() => void exportDatabase()}>
-            Скачать базу (.fbk)
+          <Button loading={dbBusy} variant="primary" onClick={() => void exportDatabase(true)}>
+            Скачать всё: база + файлы (.zip)
+          </Button>
+          <Button loading={dbBusy} onClick={() => void exportDatabase(false)}>
+            Скачать только базу (.fbk)
           </Button>
           <Button loading={dbBusy} variant="danger" onClick={() => fileInputRef.current?.click()}>
             Импортировать базу
@@ -299,7 +318,7 @@ export function AdminSettingsPage() {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".fbk"
+            accept=".fbk,.zip"
             hidden
             onChange={(event) => void importDatabase(event)}
           />
