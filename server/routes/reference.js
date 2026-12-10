@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -81,7 +81,7 @@ router.get('/reference/sections', async (req, res, next) => {
                        AND (S2.ID = S.ID OR S2.PATH STARTING WITH S.PATH || '/')) AS DOCUMENTS_COUNT
          FROM SECTIONS S
         WHERE (? = 1) OR (S.IS_HIDDEN = 0)
-        ORDER BY S.LEVEL_NO, S.SORT_ORDER, S.NAME`,
+        ORDER BY S.LEVEL_NO, S.SORT_ORDER, S.ID`,
       [req.isAdmin ? 1 : 0]
     );
     const items = rows.map(toDto);
@@ -223,7 +223,7 @@ router.get('/reference/bundle', async (req, res, next) => {
                        AND (S2.ID = S.ID OR S2.PATH STARTING WITH S.PATH || '/')) AS DOCUMENTS_COUNT
          FROM SECTIONS S
         WHERE (? = 1) OR (S.IS_HIDDEN = 0)
-        ORDER BY S.LEVEL_NO, S.SORT_ORDER, S.NAME`,
+        ORDER BY S.LEVEL_NO, S.SORT_ORDER, S.ID`,
       [req.isAdmin ? 1 : 0]
     );
     const items = rows.map(toDto).map((item) => ({ ...item, children: [] }));
