@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useChangeAdminPasswordMutation, useGetSummaryQuery } from '../shared/api';
@@ -9,6 +9,8 @@ import { getStorageInfo, useOfflineSync } from '../shared/offline';
 interface VersionInfo {
   version: string;
   build: string;
+  /** ISO-время сборки интерфейса (dist/version.json) */
+  builtAt?: string | null;
   apiVersion: string;
   mode: string;
 }
@@ -364,7 +366,9 @@ export function AdminSettingsPage() {
           </div>
           <div>
             <dt>Сборка</dt>
-            <dd className="mono">{version ? version.build : '—'}</dd>
+            <dd className="mono">
+              {version ? (version.builtAt ? formatDateTime(version.builtAt) : version.build) : '—'}
+            </dd>
           </div>
           <div>
             <dt>Режим</dt>
@@ -376,9 +380,8 @@ export function AdminSettingsPage() {
           </div>
         </dl>
         <p className="muted" style={{ marginBottom: 0 }}>
-          Версию задаёт <span className="mono">package.json</span> серверной части; номер сборки —
-          переменная окружения <span className="mono">BUILD_ID</span> (по умолчанию «dev»).
-        </p>
+          Версия — из <span className="mono">package.json</span>, сборка — дата создания интерфейса
+          (<span className="mono">dist/version.json</span>). Она обновляется при каждом релизе.</p>
       </div>
     </section>
   );
