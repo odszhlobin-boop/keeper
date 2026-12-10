@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Офлайн-копия для PWA.
  *
  * Сервис-воркер кэширует ответы API по мере обращения. Эта функция заранее
@@ -9,11 +9,22 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const LAST_SYNC_KEY = 'keeper:lastSync';
+/** Когда последний раз выполнялся полный проход офлайн-копии. */
+const LAST_OFFLINE_KEY = 'keeper:lastOfflineSync';
 
 /** Когда последний раз успешно получены данные с сервера. */
 export function getLastSync(): string | null {
   try {
     return window.localStorage.getItem(LAST_SYNC_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Когда последний раз полностью обновлялась офлайн-копия (реестр + карточки). */
+export function getLastOfflineSync(): string | null {
+  try {
+    return window.localStorage.getItem(LAST_OFFLINE_KEY);
   } catch {
     return null;
   }
@@ -27,6 +38,20 @@ function markSync(moment = new Date()): void {
   }
   try {
     window.dispatchEvent(new Event('keeper:lastsync'));
+  } catch {
+    /* не критично */
+  }
+}
+
+/** Фиксирует факт полного обновления офлайн-копии. */
+function markOfflineSync(moment = new Date()): void {
+  try {
+    window.localStorage.setItem(LAST_OFFLINE_KEY, moment.toISOString());
+  } catch {
+    /* приватный режим */
+  }
+  try {
+    window.dispatchEvent(new Event('keeper:lastofflinesync'));
   } catch {
     /* не критично */
   }
@@ -116,19 +141,50 @@ export async function syncOfflineData(
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
 
-  markSync();
+  markOfflineSync();
   return { documents: ids.length, failed };
 }
 
 /** Состояние офлайн-копии и запуск обновления — общий для шапки и настроек. */
+
+/** Полную копию обновляем не чаще раза в 5 дней. */
+const AUTO_SYNC_MS = 5 * 24 * 60 * 60 * 1000;
+
+/** Автозапуск — один на загрузку приложения, даже если хук вызван дважды. */
+let autoSyncStarted = false;
+
 export function useOfflineSync() {
   const [lastSync, setLastSync] = useState<string | null>(() => getLastSync());
+  const [lastOffline, setLastOffline] = useState<string | null>(() => getLastOfflineSync());
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   useEffect(() => {
     const refresh = () => setLastSync(getLastSync());
+    const refreshOffline = () => setLastOffline(getLastOfflineSync());
     window.addEventListener('keeper:lastsync', refresh);
-    return () => window.removeEventListener('keeper:lastsync', refresh);
+    window.addEventListener('keeper:lastofflinesync', refreshOffline);
+    return () => {
+      window.removeEventListener('keeper:lastsync', refresh);
+      window.removeEventListener('keeper:lastofflinesync', refreshOffline);
+    };
+  }, []);
+
+  // офлайн-копия старше 5 дней — обновляем молча при запуске приложения.
+  // считаем по отдельной отметке полного прохода: обычные запросы API её не трогают
+  useEffect(() => {
+    if (autoSyncStarted) return;
+    const last = getLastOfflineSync();
+    const age = last ? Date.now() - Date.parse(last) : Number.POSITIVE_INFINITY;
+    if (!Number.isFinite(age) || age <= AUTO_SYNC_MS) return;
+    autoSyncStarted = true;
+    setProgress({ done: 0, total: 0 });
+    void syncOfflineData((done, total) => setProgress({ done, total }))
+      .catch(() => undefined) // сервер недоступен — обновим в следующий раз
+      .finally(() => {
+        setProgress(null);
+        setLastSync(getLastSync());
+        setLastOffline(getLastOfflineSync());
+      });
   }, []);
 
   const sync = useCallback(async () => {
@@ -137,11 +193,12 @@ export function useOfflineSync() {
     try {
       const result = await syncOfflineData((done, total) => setProgress({ done, total }));
       setLastSync(getLastSync());
+      setLastOffline(getLastOfflineSync());
       return result;
     } finally {
       setProgress(null);
     }
   }, [progress]);
 
-  return { lastSync, progress, sync };
+  return { lastSync, lastOffline, progress, sync };
 }

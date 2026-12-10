@@ -109,7 +109,7 @@ export function ValidityPage() {
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>
                         {item.mainFileId ? (
-                          <ArrowButton size="s" text="Открыть" onClick={() => openCard(item)} />
+                          <ArrowButton size="s" text="Просмотр" onClick={() => openCard(item)} />
                         ) : null}
                         {active ? (
                           <Button size="s" onClick={() => setTarget(item)}>Продлить</Button>

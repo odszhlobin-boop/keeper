@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
    KEEPER — визуал Fluent 2 (microsoft/fluentui v9) в синих оттенках.
 
    Что взято из Fluent 2 без изменений:
@@ -574,6 +574,9 @@ table.data td.cell-reg .match-note {
 table.data td.cell-title { max-width: 520px; }
 table.data td.cell-title b { font-weight: var(--fontWeightSemibold); }
 .row-link { cursor: pointer; }
+/* наведение на строку картотеки: светло-синяя подложка и полоска слева */
+.row-link:hover td { background: #eaf3fc; }
+.row-link:hover td:first-child { box-shadow: inset 3px 0 0 0 #0f6cbd; }
 table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px; }
 
 .tag-list { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
@@ -649,12 +652,36 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 
 .file-row {
   display: flex; align-items: center; gap: 12px;
-  padding: 10px 0; border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+  padding: 10px 14px;
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusLarge);
+  transition: border-color var(--durationFaster) var(--curveEasyEase),
+              background var(--durationFaster) var(--curveEasyEase);
 }
-.file-row:last-child { border-bottom: 0; }
-.file-row__name { font-weight: var(--fontWeightSemibold); }
-.file-row__meta { color: var(--colorNeutralForeground3); font-size: var(--fontSizeBase200); }
-.file-row__actions { margin-left: auto; display: flex; gap: 6px; }
+.file-row + .file-row { margin-top: 8px; }
+.file-row--clickable { cursor: pointer; }
+.file-row--clickable:hover {
+  border-color: #0f6cbd;
+  background: #eaf3fc;
+}
+.file-row--clickable:focus-visible { outline: var(--focus); outline-offset: 2px; }
+.file-row__name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: var(--fontWeightSemibold); }
+.file-row__actions { display: flex; gap: 8px; flex: 0 0 auto; }
+
+/* ярлык формата файла в списке */
+.file-badge {
+  flex: 0 0 auto;
+  min-width: 44px; height: 24px; padding: 0 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--borderRadiusMedium);
+  font-size: 11px; font-weight: 700; letter-spacing: .03em;
+  color: #fff; background: var(--colorNeutralForeground3);
+}
+.file-badge--pdf  { background: #c4312b; }
+.file-badge--doc  { background: #185abd; }
+.file-badge--xls  { background: #107c41; }
+.file-badge--img  { background: #8b47b8; }
+.file-badge--zip  { background: #5b5fc7; }
 
 .dropzone {
   padding: 16px; text-align: center;
@@ -1030,3 +1057,12 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 .modal__foot .btn--subtle:hover:not(:disabled) {
   background: var(--colorNeutralBackground1Hover, #f5f5f5);
 }
+
+/* действия с карточкой — видимые кнопки, а не текст */
+.admin-panel .btn--ghost,
+.admin-panel .btn--subtle {
+  border-color: var(--colorNeutralStroke1);
+  background: var(--colorNeutralBackground1);
+}
+.admin-panel .btn--ghost:hover:not(:disabled),
+.admin-panel .btn--subtle:hover:not(:disabled) { background: #f5f5f5; }

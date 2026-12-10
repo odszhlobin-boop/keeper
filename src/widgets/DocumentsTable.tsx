@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router-dom';
 import { type DocumentListItem } from '../shared/api';
 import { ValidityStamp } from '../shared/ui';
 import { ArrowButton } from '../shared/ArrowButton';
@@ -11,18 +10,18 @@ interface DocumentsTableProps {
   onSort: (field: string) => void;
   /** один файл — открываем сразу, несколько — сначала выбор */
   onOpen: (item: DocumentListItem) => void;
+  /** переход на страницу карточки документа */
+  onCard: (item: DocumentListItem) => void;
 }
 
 const COLUMNS: Array<{ key: string; label: string; sortable?: boolean }> = [
   { key: 'regNumber', label: 'Рег. номер', sortable: true },
   { key: 'title', label: 'Наименование', sortable: true },
   { key: 'state', label: 'Состояние' },
-  { key: 'files', label: 'Файлы' },
+  { key: 'card', label: 'Карточка' },
 ];
 
-export function DocumentsTable({ items, sort, order, onSort, onOpen }: DocumentsTableProps) {
-  const navigate = useNavigate();
-
+export function DocumentsTable({ items, sort, order, onSort, onOpen, onCard }: DocumentsTableProps) {
   return (
     <table className="data">
       <caption className="sr-only">Картотека документов со сроками действия</caption>
@@ -47,11 +46,12 @@ export function DocumentsTable({ items, sort, order, onSort, onOpen }: Documents
           <tr
             key={item.id}
             className="row-link"
-            onClick={() => navigate(`/documents/${item.id}`)}
-            tabIndex={0}
+            title={item.mainFileId ? 'Открыть документ' : 'Карточка без файла'}
+            onClick={() => onOpen(item)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') navigate(`/documents/${item.id}`);
+              if (event.key === 'Enter') onOpen(item);
             }}
+            tabIndex={0}
           >
             <td className="cell-reg">
               {item.regNumber ? (
@@ -86,18 +86,14 @@ export function DocumentsTable({ items, sort, order, onSort, onOpen }: Documents
             </td>
 
             <td>
-              {item.mainFileId ? (
-                <ArrowButton
-                  text="Просмотр"
-                  title="Открыть документ"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onOpen(item);
-                  }}
-                />
-              ) : (
-                <span className="muted" style={{ fontSize: 12 }}>нет файла</span>
-              )}
+              <ArrowButton
+                text="Карточка документа"
+                title="Сведения о документе: сроки, история, файлы"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onCard(item);
+                }}
+              />
             </td>
           </tr>
         ))}

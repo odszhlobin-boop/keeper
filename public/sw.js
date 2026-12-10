@@ -1,4 +1,4 @@
-﻿/* KEEPER — сервис-воркер: приложение остаётся работоспособным без сервера.
+/* KEEPER — сервис-воркер: приложение остаётся работоспособным без сервера.
  *
  * Что кэшируется:
  *   · оболочка (index.html, собранные ассеты, шрифты) — можно открыть приложение;
@@ -47,7 +47,7 @@ self.addEventListener('activate', (event) => {
 });
 
 function isAsset(pathname) {
-  return pathname.includes('/assets/') || /\.(css|js|mjs|woff2|svg|png|ico)$/.test(pathname);
+  return pathname.includes('/assets/') || /\.(css|js|mjs|wasm|woff2|svg|png|ico)$/.test(pathname);
 }
 
 async function networkFirst(request, cacheName) {

@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { downloadFile, useFindInFileQuery } from '../shared/api';
@@ -32,6 +32,8 @@ function loadDocument(src: string): Promise<pdfjs.PDFDocumentProxy> {
     // стандартные шрифты (Helvetica/Times) лежат локально: без них pdf.js
     // подставляет системный шрифт с другими метриками — текст «прыгает»
     standardFontDataUrl: `${import.meta.env.BASE_URL}standard_fonts/`,
+    // декодеры JPEG2000/JBIG2 для сканов: без них страницы остаются белыми
+    wasmUrl: `${import.meta.env.BASE_URL}wasm/`,
   });
   documentCache.set(src, task);
 

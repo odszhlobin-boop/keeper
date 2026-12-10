@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
    KEEPER — скин «Microsoft / Fluent 2».
 
    Включается атрибутом на <html>:  ?skin=fluent  (см. src/main.tsx).
@@ -347,7 +347,8 @@ html[data-skin='fluent'] .table-wrap thead th {
   font-weight: 600;
 }
 html[data-skin='fluent'] .table-wrap tbody td { border-bottom: 1px solid #f0f0f0; }
-html[data-skin='fluent'] .row-link:hover td { background: #f5f5f5; }
+html[data-skin='fluent'] .row-link:hover td { background: #eaf3fc; }
+html[data-skin='fluent'] .row-link:hover td:first-child { box-shadow: inset 3px 0 0 0 #0f6cbd; }
 html[data-skin='fluent'] .cell-reg { color: #424242; font-family: var(--fontFamilyMonospace); }
 html[data-skin='fluent'] .cell-title b { font-weight: 600; }
 
@@ -510,3 +511,15 @@ html[data-skin='fluent'] .modal__foot .btn--subtle {
 }
 html[data-skin='fluent'] .modal__foot .btn--ghost:hover:not(:disabled),
 html[data-skin='fluent'] .modal__foot .btn--subtle:hover:not(:disabled) { background: #f5f5f5; }
+
+/* действия с карточкой — видимые кнопки, а не текст */
+html[data-skin='fluent'] .admin-panel .btn--ghost,
+html[data-skin='fluent'] .admin-panel .btn--subtle {
+  border-color: #d1d1d1;
+  background: #ffffff;
+}
+html[data-skin='fluent'] .admin-panel .btn--ghost:hover:not(:disabled),
+html[data-skin='fluent'] .admin-panel .btn--subtle:hover:not(:disabled) { background: #f5f5f5; }
+
+/* файл в карточке: карточка с рамкой, наведение — синяя рамка и подложка */
+html[data-skin='fluent'] .file-row { border-color: #e0e0e0; }

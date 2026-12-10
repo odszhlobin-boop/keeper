@@ -29,7 +29,7 @@ export function AdminSettingsPage() {
   const [dbBusy, setDbBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [version, setVersion] = useState<VersionInfo | null>(null);
-  const { lastSync, progress: offlineProgress, sync: syncOffline } = useOfflineSync();
+  const { lastSync, lastOffline, progress: offlineProgress, sync: syncOffline } = useOfflineSync();
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
 
   // версия ПО — публичный /version рядом с /healthz
@@ -225,13 +225,14 @@ export function AdminSettingsPage() {
         <h2 className="panel__title">Офлайн-доступ</h2>
         <p className="muted" style={{ marginTop: 0 }}>
           Приложение можно установить как PWA. Кнопка ниже заранее загружает реестр и карточки:
-          без сети они откроются из кэша браузера. Файлы документов доступны офлайн только после
+          без сети они откроются из кэша браузера. Копия обновляется автоматически не чаще
+          одного раза в 5 дней и по этой кнопке. Файлы документов доступны офлайн только после
           того, как их открывали; поиск по тексту без сети не работает — он выполняется на сервере.
         </p>
         <dl className="meta-grid meta-grid--three">
           <div>
-            <dt>Данные на</dt>
-            <dd className="mono">{lastSync ? formatDateTime(lastSync) : '—'}</dd>
+            <dt>Копия обновлена</dt>
+            <dd className="mono">{(lastOffline || lastSync) ? formatDateTime(lastOffline || lastSync) : '—'}</dd>
           </div>
           <div>
             <dt>Занято кэшем</dt>

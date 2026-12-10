@@ -2,21 +2,31 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
-  downloadFile, openFile, useCancelDocumentMutation, useDeleteFileMutation, useGetDocumentQuery,
+  downloadFile, useCancelDocumentMutation, useDeleteFileMutation, useGetDocumentQuery,
   useReinstateDocumentMutation, useSetValidityMutation, useTrashDocumentMutation,
   useUploadFileMutation,
-  type DocumentFull,
+  type DocumentFull, type FileDto,
 } from '../shared/api';
 import {
   Button, EmptyState, Field, Input, Modal, Tabs, Textarea, ValidityDays, ValidityStamp, useConfirm,
 } from '../shared/ui';
-import { formatBytes, formatDate, formatDateTime, toast } from '../shared/lib';
+import { formatDate, formatDateTime, toast } from '../shared/lib';
 import { describeAudit } from '../shared/history';
 import { DocumentForm } from './DocumentForm';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
-import { ArrowButton } from '../shared/ArrowButton';
 
 type TabKey = 'files' | 'history';
+
+/** Куда вернуть из карточки: последнее место в картотеке, иначе корень. */
+function registryReturnPath(): string {
+  try {
+    const saved = window.sessionStorage.getItem('keeper:registry');
+    if (saved && saved.startsWith('/') && !saved.startsWith('//')) return saved;
+  } catch {
+    /* приватный режим */
+  }
+  return '/';
+}
 
 export function DocumentPage() {
   const { id } = useParams();
@@ -57,14 +67,14 @@ export function DocumentPage() {
     if (!ok) return;
     await trashDocument(document.id).unwrap();
     toast('Документ перемещён в корзину', 'success');
-    navigate('/');
+    navigate(registryReturnPath());
   };
 
   return (
     <>
       <section className="content">
         <div style={{ marginBottom: 12 }}>
-          <Link to="/" className="back-link">← Картотека</Link>
+          <Link to={registryReturnPath()} className="back-link">← Картотека</Link>
         </div>
 
         <div className="card card--head">
@@ -174,6 +184,19 @@ export function DocumentPage() {
 }
 
 // ---------------------------------------------------------------- файлы
+
+/** Цветной ярлык формата: сразу видно, что за файл в списке. */
+function FileBadge({ name }: { name: string }) {
+  const ext = (name.split('.').pop() || '').toUpperCase().slice(0, 4);
+  const kind = /^(PDF|DJV)$/.test(ext) ? 'pdf'
+    : /^DOC/.test(ext) ? 'doc'
+    : /^XL/.test(ext) ? 'xls'
+    : /^(JPG|JPEG|PNG)$/.test(ext) ? 'img'
+    : /^(ZIP|RAR|7Z)$/.test(ext) ? 'zip'
+    : 'file';
+  return <span className={`file-badge file-badge--${kind}`} aria-hidden="true">{ext || 'ФАЙЛ'}</span>;
+}
+
 function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file: ViewerFile) => void }) {
   const { active } = useAdmin();
   const [uploadFile, uploadState] = useUploadFileMutation();
@@ -196,6 +219,10 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
     event.target.value = '';
   };
 
+  const openFileInViewer = (file: FileDto) => {
+    onOpen({ id: file.id, name: file.originalName, mime: file.mime });
+  };
+
   return (
     <div className="card">
       {document.files.length === 0 ? (
@@ -205,21 +232,36 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
         />
       ) : (
         document.files.map((file) => (
-          <div key={file.id} className="file-row">
-            <div>
-              <div className="file-row__name">{file.originalName}</div>
-              <div className="file-row__meta">
-                {formatBytes(file.sizeBytes)} · {file.sha256 ? file.sha256.slice(0, 12) : '—'} · {formatDateTime(file.uploadedAt)}
-              </div>
-            </div>
+          <div
+            key={file.id}
+            className="file-row file-row--clickable"
+            role="button"
+            tabIndex={0}
+            title="Открыть в просмотрщике"
+            onClick={() => openFileInViewer(file)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') openFileInViewer(file);
+            }}
+          >
+            <FileBadge name={file.originalName} />
+            <div className="file-row__name">{file.originalName}</div>
             <div className="file-row__actions">
-              <ArrowButton size="s" text="Открыть" onClick={() => onOpen({ id: file.id, name: file.originalName, mime: file.mime })} />
-              <Button size="s" onClick={() => downloadFile(file.id, file.originalName)}>Скачать</Button>
+              <Button
+                size="s"
+                variant="primary"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  downloadFile(file.id, file.originalName);
+                }}
+              >
+                Скачать
+              </Button>
               {active ? (
                 <Button
                   size="s"
                   variant="danger"
-                  onClick={async () => {
+                  onClick={async (event) => {
+                    event.stopPropagation();
                     const ok = await confirm({
                       title: 'Удалить файл?',
                       description: file.originalName,

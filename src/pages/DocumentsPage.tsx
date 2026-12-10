@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
   useGetBundleQuery, useGetDocumentsQuery, useGetSummaryQuery, useLazyGetDocumentFilesQuery,
@@ -34,6 +34,8 @@ const VALIDITY_FILTERS = [
 
 export function DocumentsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { active } = useAdmin();
   const [createOpen, setCreateOpen] = useState(false);
   const [viewer, setViewer] = useState<ViewerFile | null>(null);
@@ -125,7 +127,8 @@ export function DocumentsPage() {
 
   /** «Просмотр»: один файл открываем сразу, несколько — сначала выбор. */
   const openDocument = async (item: DocumentListItem) => {
-    if (!item.mainFileId) return;
+    // файла нет — показываем карточку: там реквизиты и загрузка
+    if (!item.mainFileId) return openCard(item);
     if (item.filesCount <= 1) {
       openFile({
         id: item.mainFileId,
@@ -141,6 +144,21 @@ export function DocumentsPage() {
       toast('Не удалось получить список файлов', 'error');
     }
   };
+
+  /** Переход на страницу карточки документа. */
+  const openCard = (item: DocumentListItem) => {
+    navigate(`/documents/${item.id}`);
+  };
+
+  // запоминаем, откуда ушли в карточку: кнопка «← Картотека» вернёт сюда,
+  // с тем же разделом и отбором, а не в корень
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem('keeper:registry', `${location.pathname}${location.search}`);
+    } catch {
+      /* приватный режим — просто вернёмся в корень */
+    }
+  }, [location.pathname, location.search]);
 
   return (
     <>
@@ -230,6 +248,7 @@ export function DocumentsPage() {
               sort={sort}
               order={order}
               onOpen={openDocument}
+              onCard={openCard}
               onSort={(field) => update({
                 sort: field,
                 order: sort === field && order === 'asc' ? 'desc' : 'asc',

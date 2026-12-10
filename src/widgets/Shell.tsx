@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useGetSummaryQuery } from '../shared/api';
@@ -34,7 +34,7 @@ export function Shell() {
   const { data: summary } = useGetSummaryQuery();
   const [serverDown, setServerDown] = useState(false);
   const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
-  const { lastSync, progress: syncing, sync: syncOffline } = useOfflineSync();
+  const { lastSync, lastOffline, progress: syncing, sync: syncOffline } = useOfflineSync();
 
   // поле в шапке показывает действующий фильтр поиска, в том числе из ссылки
   useEffect(() => {
@@ -194,8 +194,8 @@ export function Shell() {
               size="s"
               variant="subtle"
               loading={Boolean(syncing)}
-              title={lastSync
-                ? `Офлайн-копия: данные на ${formatDateTime(lastSync)}`
+              title={(lastOffline || lastSync)
+                ? `Офлайн-копия обновлена: ${formatDateTime(lastOffline || lastSync)}`
                 : 'Сохранить данные для работы без сети'}
               onClick={() => void runOfflineSync()}
             >
