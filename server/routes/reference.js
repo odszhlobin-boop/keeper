@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -42,20 +42,37 @@ async function pathOf(parentId, id) {
 }
 
 /** Пересчитать пути поддерева после переноса. */
+/**
+ * Пересчитывает пути и уровни всего поддерева раздела — по связям
+ * PARENT_ID, а не по старым путям: после переноса родителя пути
+ * подразделов обновляются каскадом, уровни — тоже.
+ */
 async function rebuildPaths(sectionId) {
-  const section = await db.queryOne('SELECT ID, PARENT_ID, PATH, LEVEL_NO FROM SECTIONS WHERE ID = ?', [sectionId]);
-  if (!section) return;
-  const rows = await db.query(
-    'SELECT ID, PARENT_ID, PATH, LEVEL_NO FROM SECTIONS WHERE PATH STARTING WITH ?',
-    [`${section.path}/`]
-  );
-  for (const row of rows) {
-    if (row.path.startsWith(`${section.path}/${section.id}`)) continue;
-    const parent = await db.queryOne('SELECT PATH FROM SECTIONS WHERE ID = ?', [row.parent_id]);
-    const suffix = String(row.path).split('/').pop();
-    const nextPath = parent ? `${parent.path}/${suffix}` : suffix;
-    await db.execute('UPDATE SECTIONS SET PATH = ? WHERE ID = ?', [nextPath, row.id]);
+  const children = await db.query('SELECT ID FROM SECTIONS WHERE PARENT_ID = ?', [sectionId]);
+  if (children.length === 0) return;
+  const parent = await db.queryOne('SELECT PATH, LEVEL_NO FROM SECTIONS WHERE ID = ?', [sectionId]);
+  if (!parent) return;
+  const parentPath = String(parent.path || '');
+  const parentLevel = Number(parent.level_no) || 1;
+  for (const child of children) {
+    const path = parentPath ? `${parentPath}/${child.id}` : String(child.id);
+    await db.execute(
+      'UPDATE SECTIONS SET PATH = ?, LEVEL_NO = ? WHERE ID = ?',
+      [path, parentLevel + 1, child.id]
+    );
+    await rebuildPaths(child.id);
   }
+}
+
+/** Наибольшая глубина поддерева (1 — сам раздел без детей). */
+async function subtreeDepth(sectionId) {
+  const children = await db.query('SELECT ID FROM SECTIONS WHERE PARENT_ID = ?', [sectionId]);
+  let max = 1;
+  for (const child of children) {
+    const depth = 1 + await subtreeDepth(child.id);
+    if (depth > max) max = depth;
+  }
+  return max;
 }
 
 async function childrenOf(sectionId) {
@@ -167,7 +184,11 @@ router.patch('/reference/sections/:id', ADMIN, async (req, res, next) => {
           throw badRequest('Нельзя перенести раздел внутрь себя');
         }
         levelNo = Number(parent.level_no) + 1;
-        if (levelNo > MAX_LEVEL) throw ruleViolation(`Допускается не более ${MAX_LEVEL} уровней разделов`);
+        // перенос углубляет и всё поддерево — проверяем заранее, до записи
+        const depth = await subtreeDepth(id);
+        if (levelNo + depth - 1 > MAX_LEVEL) {
+          throw ruleViolation(`Перенос углубил бы раздел: допускается не более ${MAX_LEVEL} уровней`);
+        }
       }
       push('PARENT_ID', parentId);
       push('LEVEL_NO', levelNo);

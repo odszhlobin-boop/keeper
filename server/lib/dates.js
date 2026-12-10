@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 function todayISO() {
   const now = new Date();
@@ -18,4 +18,4 @@ function daysBetweenISO(fromISO, toISO) {
   return Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86400000);
 }
 
-module.exports = { todayISO, addMonthsISO, daysBetweenISO };
+module.exports = { todayISO, daysBetweenISO };

@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 const express = require('express');
 const db = require('../lib/db');
@@ -95,21 +95,7 @@ router.get('/documents/:id', async (req, res, next) => {
     const id = v.int(req.params.id, 'id', { required: true });
     const document = await documentsService.getDocument(id);
     if (!document) throw notFound('Документ не найден');
-    document.text = await documentsService.documentTextPreview(id);
     res.json(document);
-  } catch (error) {
-    next(error);
-  }
-});
-
-/** Где в документе встречается запрос: страницы и фрагменты для просмотрщика. */
-router.get('/documents/:id/find', async (req, res, next) => {
-  try {
-    const id = v.int(req.params.id, 'id', { required: true });
-    const q = v.str(req.query.q, 'q', { required: true, max: 300 });
-    const row = await db.queryOne('SELECT ID FROM DOCUMENTS WHERE ID = ? AND IS_DELETED = 0', [id]);
-    if (!row) throw notFound('Документ не найден');
-    res.json(await documentsService.findInDocument(id, q));
   } catch (error) {
     next(error);
   }

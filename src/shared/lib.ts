@@ -1,5 +1,4 @@
 const TOKEN_KEY = 'keeper_admin_token';
-const THEME_KEY = 'keeper_theme';
 
 export function classNames(
   base: string,
@@ -33,22 +32,6 @@ export function setAdminToken(token: string | null): void {
   }
 }
 
-export function getTheme(): 'light' | 'dark' {
-  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-}
-
-/** Приложение работает в светлой теме; тёмные токены сохранены в CSS. */
-export const APP_THEME: 'light' | 'dark' = 'light';
-
-export function setTheme(theme: 'light' | 'dark'): void {
-  document.documentElement.setAttribute('data-theme', theme);
-  try {
-    localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    /* приватный режим */
-  }
-}
-
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
   const [year, month, day] = value.slice(0, 10).split('-');
@@ -71,12 +54,6 @@ export function plural(count: number, forms: [string, string, string]): string {
   if (last > 1 && last < 5) return forms[1];
   if (last === 1) return forms[0];
   return forms[2];
-}
-
-export function daysLabel(days: number | null): string {
-  if (days === null) return 'бессрочно';
-  if (days < 0) return `просрочен ${Math.abs(days)} ${plural(Math.abs(days), ['день', 'дня', 'дней'])}`;
-  return `через ${days} ${plural(days, ['день', 'дня', 'дней'])}`;
 }
 
 export function formatBytes(bytes: number): string {

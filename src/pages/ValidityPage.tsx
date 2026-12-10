@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -136,6 +136,14 @@ function ExtendModal({ item, onClose }: { item: DocumentListItem | null; onClose
   const [note, setNote] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // поля — от текущего документа, а не от предыдущего продления
+  useEffect(() => {
+    setValidUntil('');
+    setNote('');
+    setFile(null);
+    setError(null);
+  }, [item]);
 
   if (!item) return null;
 

@@ -530,21 +530,12 @@ async function documentTextPreview(documentId, limit = 4000) {
 }
 
 module.exports = {
-  VALIDITY_LABELS,
-  EXPIRING_DAYS,
-  EXPIRING_SOON_DAYS,
-  SORT_FIELDS,
-  SELECT_BASE,
   listDocuments,
   getDocument,
   validityQueue,
-  toListItem,
-  validityOf,
   rebuildSearchText,
   saveDocumentText,
   saveDocumentPages,
   findInDocument,
-  documentTextPreview,
   toISODate,
-  toTimestamp,
 };

@@ -1,7 +1,6 @@
 'use strict';
 
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
@@ -143,13 +142,6 @@ function removeStored(storedPath) {
   }
 }
 
-function formatSize(bytes) {
-  const value = Number(bytes) || 0;
-  if (value >= 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} МБ`;
-  if (value >= 1024) return `${(value / 1024).toFixed(0)} КБ`;
-  return `${value} Б`;
-}
-
 module.exports = {
   upload,
   fixUploadName,
@@ -159,6 +151,4 @@ module.exports = {
   absolutePathOf,
   removeStored,
   MIME_BY_EXT,
-  formatSize,
-  osTmp: os.tmpdir(),
 };

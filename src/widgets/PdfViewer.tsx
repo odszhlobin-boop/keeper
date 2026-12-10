@@ -36,6 +36,11 @@ function loadDocument(src: string): Promise<pdfjs.PDFDocumentProxy> {
     wasmUrl: `${import.meta.env.BASE_URL}wasm/`,
   });
   documentCache.set(src, task);
+  // неудачная загрузка не должна застревать в кэше: иначе повторное
+  // открытие файла снова показывает старую ошибку
+  task.promise.catch(() => {
+    if (documentCache.get(src) === task) documentCache.delete(src);
+  });
 
   if (documentCache.size > CACHE_LIMIT) {
     const oldestKey = documentCache.keys().next().value;
@@ -500,7 +505,11 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
         searchRef.current?.select();
         return;
       }
-      if (event.key === 'Escape') onClose();
+      // пока печатаем в поле поиска, стрелки двигают курсор, а не страницы
+      const target = event.target as HTMLElement | null;
+      const isTyping = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+      if (event.key === 'Escape' && !isTyping) onClose();
+      if (isTyping) return;
       if (event.key === 'ArrowRight') {
         event.preventDefault();
         goToPage(pageNo + 1);

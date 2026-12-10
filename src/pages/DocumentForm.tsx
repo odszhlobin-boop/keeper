@@ -106,6 +106,7 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
       } else if (files.length > 1) {
         // несколько файлов — каждый отдельным документом, название из имени файла
         const failed: string[] = [];
+        const remaining: File[] = [];
         let created = 0;
         for (const item of files) {
           const parsed = splitFileName(item.name);
@@ -122,9 +123,13 @@ export function DocumentForm({ open, initial, onClose }: DocumentFormProps) {
             created += 1;
           } catch {
             failed.push(item.name);
+            remaining.push(item);
           }
         }
         if (failed.length) {
+          // оставляем только не загруженные: повторное «Сохранить» не
+          // создаст дубликаты успешно добавленных документов
+          setFiles(remaining);
           setError(`Добавлено ${created} из ${files.length}. Не удалось: ${failed.join(', ')}`);
           return;
         }

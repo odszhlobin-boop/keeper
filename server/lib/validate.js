@@ -53,12 +53,4 @@ function flag(value, fallback = 0) {
   return 0;
 }
 
-function idList(value, field) {
-  if (!value) return [];
-  const parts = Array.isArray(value) ? value : String(value).split(',');
-  return parts
-    .map((part) => Number(String(part).trim()))
-    .filter((num) => Number.isInteger(num) && num > 0);
-}
-
-module.exports = { str, int, date, oneOf, flag, idList };
+module.exports = { str, int, date, oneOf, flag };

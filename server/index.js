@@ -53,7 +53,6 @@ apiRouter.use(require('./routes/admin'));
 apiRouter.use(require('./routes/dbAdmin'));
 apiRouter.use(require('./routes/documents'));
 apiRouter.use(require('./routes/files'));
-apiRouter.use(require('./routes/search'));
 apiRouter.use(require('./routes/stats'));
 
 app.use(`${prefix}/api/v1`, apiRouter);

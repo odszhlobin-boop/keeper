@@ -1,4 +1,4 @@
-﻿import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { touchLastSync } from './offline';
 import { getAdminToken } from './lib';
 
@@ -102,18 +102,12 @@ export interface DocumentTextInfo {
   extractedAt: string | null;
 }
 
-export interface DocumentTextDto {
-  preview: string;
-  chars: number;
-  pages: number;
-}
-
 export interface DocumentFull extends DocumentListItem {
   notes: string | null;
   files: FileDto[];
   history: AuditDto[];
+  /** Сведения о текстовом слое (сколько символов и страниц распознано). */
   textInfo: DocumentTextInfo;
-  text: DocumentTextDto | null;
 }
 
 export interface ValidityQueueDto {
@@ -190,12 +184,6 @@ export const api = createApi({
     findInFile: build.query<FindResult, { id: number; q: string }>({
       query: ({ id, q }) => ({ url: `/files/${id}/find`, params: { q } }),
     }),
-    checkRegNumber: build.query<{ available: boolean }, { regNumber: string; excludeId?: number }>({
-      query: ({ regNumber, excludeId }) => ({
-        url: '/documents/checkRegNumber',
-        params: { regNumber, excludeId },
-      }),
-    }),
     createDocument: build.mutation<DocumentFull, FormData>({
       query: (body) => ({ url: '/documents', method: 'POST', body }),
       invalidatesTags: ['Documents', 'Reference', 'Stats', 'Validity'],
@@ -238,10 +226,6 @@ export const api = createApi({
     }),
 
     // ---- файлы
-    extractText: build.mutation<{ pages: number; chars: number; empty: boolean; error: string | null }, number>({
-      query: (id) => ({ url: `/documents/${id}/extract-text`, method: 'POST' }),
-      invalidatesTags: (_r, _e, id) => [{ type: 'Document', id }],
-    }),
     uploadFile: build.mutation<FileDto, FormData>({
       query: (body) => ({ url: '/files', method: 'POST', body }),
       invalidatesTags: ['Document', 'Documents'],
@@ -269,14 +253,10 @@ export const api = createApi({
       invalidatesTags: ['Reference', 'Documents'],
     }),
 
-    // ---- статистика и аудит
+    // ---- статистика
     getSummary: build.query<SummaryDto, void>({
       query: () => '/stats/summary',
       providesTags: ['Stats'],
-    }),
-    getAudit: build.query<{ items: AuditDto[]; total: number }, ListParams>({
-      query: (params) => ({ url: '/admin/audit', params: cleanParams(params) }),
-      providesTags: ['Audit'],
     }),
 
     // ---- админ-режим
@@ -285,10 +265,6 @@ export const api = createApi({
     }),
     dropAdmin: build.mutation<{ admin: boolean }, void>({
       query: () => ({ url: '/admin/drop', method: 'POST' }),
-    }),
-    getSession: build.query<{ admin: boolean }, void>({
-      query: () => '/admin/session',
-      providesTags: ['Session'],
     }),
     changeAdminPassword: build.mutation<{ ok: boolean }, { currentPassword: string; nextPassword: string }>({
       query: (body) => ({ url: '/admin/password', method: 'PUT', body }),
@@ -301,7 +277,6 @@ export const {
   useGetDocumentQuery,
   useFindInFileQuery,
   useLazyGetDocumentFilesQuery,
-  useCheckRegNumberQuery,
   useCreateDocumentMutation,
   useUpdateDocumentMutation,
   useSetValidityMutation,
@@ -311,7 +286,6 @@ export const {
   useTrashDocumentMutation,
   useRestoreDocumentMutation,
   usePurgeDocumentMutation,
-  useExtractTextMutation,
   useUploadFileMutation,
   useDeleteFileMutation,
   useGetBundleQuery,
@@ -319,19 +293,12 @@ export const {
   useUpdateSectionMutation,
   useDeleteSectionMutation,
   useGetSummaryQuery,
-  useGetAuditQuery,
   useElevateMutation,
   useDropAdminMutation,
-  useGetSessionQuery,
   useChangeAdminPasswordMutation,
 } = api;
 
 export const apiBase = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/v1`;
-
-/** Открыть документ в новой вкладке браузера (inline). */
-export function openFile(fileId: number): void {
-  window.open(`${apiBase}/files/${fileId}`, '_blank', 'noopener');
-}
 
 /** Скачать файл на диск. */
 export function downloadFile(fileId: number, fileName?: string): void {

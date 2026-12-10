@@ -1,9 +1,9 @@
-﻿import {
+import {
   createContext, useContext, useEffect, useMemo, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
   type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
-import { classNames, dismissToast, getTheme, plural, setTheme, subscribeToasts, type ToastItem } from './lib';
+import { classNames, dismissToast, subscribeToasts, type ToastItem } from './lib';
 import type { ToastKind } from './lib';
 
 // ---------------------------------------------------------------- Button
@@ -87,13 +87,7 @@ export function Chip({ children, active, onClick, title }: {
   );
 }
 
-export function Badge({ children }: { children: ReactNode }) {
-  return <span className="badge">{children}</span>;
-}
-
-type Tone = 'ok' | 'warn' | 'danger' | 'info' | 'muted';
-
-/** Состояние документа по сроку действия. */
+type Tone = 'ok' | 'warn' | 'danger' | 'info' | 'muted';/** Состояние документа по сроку действия. */
 const VALIDITY_TONE: Record<string, Tone> = {
   active: 'ok',
   expiring: 'warn',
@@ -263,7 +257,7 @@ export function useConfirm() {
   return confirm;
 }
 
-// ---------------------------------------------------------------- табы, пагинация, тосты
+// ---------------------------------------------------------------- табы, тосты
 export function Tabs<T extends string>({ value, onChange, items }: {
   value: T; onChange: (value: T) => void; items: Array<{ value: T; label: string; count?: number }>;
 }) {
@@ -282,41 +276,6 @@ export function Tabs<T extends string>({ value, onChange, items }: {
           {item.count !== undefined ? <span className="tab__count">{item.count}</span> : null}
         </button>
       ))}
-    </div>
-  );
-}
-
-export function Pagination({ page, limit, total, onChange }: {
-  page: number; limit: number; total: number; onChange: (page: number) => void;
-}) {
-  const pages = Math.max(1, Math.ceil(total / limit));
-  const from = total === 0 ? 0 : (page - 1) * limit + 1;
-  const to = Math.min(total, page * limit);
-
-  const numbers: number[] = [];
-  for (let index = Math.max(1, page - 2); index <= Math.min(pages, page + 2); index += 1) {
-    numbers.push(index);
-  }
-
-  return (
-    <div className="pager">
-      <span className="pager__info">
-        {from}–{to} из {total} {plural(total, ['документа', 'документов', 'документов'])}
-      </span>
-      <div className="pager__buttons">
-        <Button size="s" onClick={() => onChange(page - 1)} disabled={page <= 1}>‹</Button>
-        {numbers.map((number) => (
-          <Button
-            key={number}
-            size="s"
-            variant={number === page ? 'primary' : 'ghost'}
-            onClick={() => onChange(number)}
-          >
-            {number}
-          </Button>
-        ))}
-        <Button size="s" onClick={() => onChange(page + 1)} disabled={page >= pages}>›</Button>
-      </div>
     </div>
   );
 }
@@ -341,24 +300,5 @@ export function Toaster() {
         </div>
       ))}
     </div>
-  );
-}
-
-export function ThemeToggle() {
-  const [theme, setThemeState] = useState<'light' | 'dark'>(() => getTheme());
-  return (
-    <button
-      type="button"
-      className="iconbtn iconbtn--lg"
-      title={theme === 'light' ? 'Тёмная тема' : 'Светлая тема'}
-      aria-label={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
-      onClick={() => {
-        const next = theme === 'light' ? 'dark' : 'light';
-        setTheme(next);
-        setThemeState(next);
-      }}
-    >
-      {theme === 'light' ? '☾' : '☀'}
-    </button>
   );
 }
