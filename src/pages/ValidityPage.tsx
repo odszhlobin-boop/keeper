@@ -11,6 +11,7 @@ import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
 import { ArrowButton } from '../shared/ArrowButton';
 
 type Bucket = 'expired' | 'expiring' | 'upcoming';
+const PAGE_SIZE = 50;
 
 const BUCKETS: Array<{ key: Bucket; label: string; tone: string }> = [
   { key: 'expired', label: 'Срок истёк', tone: 'counter--overdue' },
@@ -21,12 +22,32 @@ const BUCKETS: Array<{ key: Bucket; label: string; tone: string }> = [
 export function ValidityPage() {
   const { active } = useAdmin();
   const [bucket, setBucket] = useState<Bucket>('expired');
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState<DocumentListItem[]>([]);
   const [target, setTarget] = useState<DocumentListItem | null>(null);
   const [viewer, setViewer] = useState<ViewerFile | null>(null);
-  const { data, isFetching } = useGetValidityQueueQuery();
+  const { data, isFetching } = useGetValidityQueueQuery({ bucket, page, limit: PAGE_SIZE });
 
-  const items = data ? data[bucket] : [];
   const counts = data?.counts;
+  const total = data?.total ?? 0;
+
+  // смена бакета — начинаем список заново
+  useEffect(() => {
+    setPage(1);
+    setItems([]);
+  }, [bucket]);
+
+  // страницы накапливаем: «Показать ещё» дописывает следующую порцию
+  useEffect(() => {
+    if (!data) return;
+    setItems((prev) => {
+      if (page === 1) return data.items;
+      const seen = new Set(prev.map((item) => item.id));
+      return [...prev, ...data.items.filter((item) => !seen.has(item.id))];
+    });
+  }, [data, page]);
+
+  const hasMore = items.length < total;
 
   // файл открывается во встроенном просмотрщике; имя и тип приходят в списке
   const openCard = (item: DocumentListItem) => {
@@ -122,6 +143,17 @@ export function ValidityPage() {
             </table>
           )}
         </div>
+
+        {items.length > 0 ? (
+          <div className="list-footer">
+            <span className="muted">Показано {items.length} из {total}</span>
+            {hasMore ? (
+              <Button size="s" loading={isFetching} onClick={() => setPage((current) => current + 1)}>
+                Показать ещё
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       <ExtendModal item={target} onClose={() => setTarget(null)} />

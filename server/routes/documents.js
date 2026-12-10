@@ -80,11 +80,14 @@ router.get('/documents/checkRegNumber', async (req, res, next) => {
   }
 });
 
-/** Очередь контроля сроков: истёкшие, истекающие, ближайшие. */
+/** Очередь контроля сроков: истёкшие, истекающие, ближайшие — постранично. */
 router.get('/documents/expiring', async (req, res, next) => {
   try {
     const window = Math.min(365, v.int(req.query.window, 'window') || 90);
-    res.json(await documentsService.validityQueue(window));
+    const bucket = v.oneOf(req.query.bucket, 'bucket', ['expired', 'expiring', 'upcoming'], 'expired');
+    const page = v.int(req.query._page, '_page') || 1;
+    const limit = v.int(req.query._limit, '_limit') || 50;
+    res.json(await documentsService.validityQueue({ windowDays: window, bucket, page, limit }));
   } catch (error) {
     next(error);
   }

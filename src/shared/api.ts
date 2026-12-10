@@ -112,10 +112,12 @@ export interface DocumentFull extends DocumentListItem {
 
 export interface ValidityQueueDto {
   window: number;
+  bucket: 'expired' | 'expiring' | 'upcoming';
   counts: { expired: number; expiring: number; upcoming: number };
-  expired: DocumentListItem[];
-  expiring: DocumentListItem[];
-  upcoming: DocumentListItem[];
+  items: DocumentListItem[];
+  total: number;
+  page: number;
+  limit: number;
 }
 
 export interface BundleDto {
@@ -206,8 +208,11 @@ export const api = createApi({
       query: (id) => ({ url: `/documents/${id}/reinstate`, method: 'POST' }),
       invalidatesTags: ['Documents', 'Stats', 'Validity', 'Document'],
     }),
-    getValidityQueue: build.query<ValidityQueueDto, number | void>({
-      query: (window) => ({ url: '/documents/expiring', params: window ? { window } : {} }),
+    getValidityQueue: build.query<ValidityQueueDto, { bucket: string; page: number; limit?: number }>({
+      query: ({ bucket, page, limit }) => ({
+        url: '/documents/expiring',
+        params: { bucket, _page: page, _limit: limit || 50 },
+      }),
       providesTags: ['Validity'],
     }),
 

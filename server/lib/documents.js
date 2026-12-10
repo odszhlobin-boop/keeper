@@ -313,33 +313,92 @@ function safeJson(text) {
   }
 }
 
-/** Документы, у которых срок истекает в ближайшие дни или уже истёк. */
-async function validityQueue(windowDays = EXPIRING_SOON_DAYS) {
-  const rows = await db.query(
-    `${SELECT_BASE}
-      WHERE D.IS_DELETED = 0
-        AND D.IS_CANCELLED = 0
-        AND D.VALID_UNTIL IS NOT NULL
-        AND (S.IS_HIDDEN = 0 OR S.IS_HIDDEN IS NULL)
-        AND (S.IS_ARCHIVED = 0 OR S.IS_ARCHIVED IS NULL)
-      ORDER BY D.VALID_UNTIL ASC`
+const VALIDITY_BUCKETS = ['expired', 'expiring', 'upcoming'];
+
+/**
+ * Условия отбора по бакету срока. Общие ограничения (не удалён, не снят,
+ * раздел виден) добавляются отдельно, чтобы не дублировать их в каждом SQL.
+ */
+function bucketClause(bucket, windowDays) {
+  switch (bucket) {
+    case 'expired':
+      return { sql: 'D.VALID_UNTIL < CURRENT_DATE', params: [] };
+    case 'expiring':
+      return {
+        sql: 'D.VALID_UNTIL >= CURRENT_DATE AND D.VALID_UNTIL <= DATEADD(30 DAY TO CURRENT_DATE)',
+        params: [],
+      };
+    case 'upcoming':
+      return {
+        sql: 'D.VALID_UNTIL > DATEADD(30 DAY TO CURRENT_DATE) AND D.VALID_UNTIL <= DATEADD(? DAY TO CURRENT_DATE)',
+        params: [windowDays],
+      };
+    default:
+      return null;
+  }
+}
+
+const VALIDITY_BASE = `
+  D.IS_DELETED = 0
+  AND D.IS_CANCELLED = 0
+  AND D.VALID_UNTIL IS NOT NULL
+  AND (S.IS_HIDDEN = 0 OR S.IS_HIDDEN IS NULL)
+  AND (S.IS_ARCHIVED = 0 OR S.IS_ARCHIVED IS NULL)`;
+
+/**
+ * Документы, у которых срок истекает в ближайшие дни или уже истёк.
+ * Постранично по бакету: на тысячах записей не тянем весь список сразу.
+ */
+async function validityQueue({
+  windowDays = EXPIRING_SOON_DAYS,
+  bucket = 'expired',
+  page = 1,
+  limit = 50,
+} = {}) {
+  const currentBucket = VALIDITY_BUCKETS.includes(bucket) ? bucket : 'expired';
+  const clause = bucketClause(currentBucket, windowDays);
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(200, Math.max(1, Number(limit) || 50));
+  const offset = (safePage - 1) * safeLimit;
+
+  const countsRow = await db.queryOne(
+    `SELECT
+       SUM(CASE WHEN ${bucketClause('expired', windowDays).sql} THEN 1 ELSE 0 END) AS EXPIRED,
+       SUM(CASE WHEN ${bucketClause('expiring', windowDays).sql} THEN 1 ELSE 0 END) AS EXPIRING,
+       SUM(CASE WHEN ${bucketClause('upcoming', windowDays).sql} THEN 1 ELSE 0 END) AS UPCOMING
+     FROM DOCUMENTS D
+     LEFT JOIN SECTIONS S ON S.ID = D.SECTION_ID
+    WHERE ${VALIDITY_BASE}`,
+    [...bucketClause('upcoming', windowDays).params]
   );
 
-  const expired = [];
-  const expiring = [];
-  const upcoming = [];
-  for (const row of rows) {
-    const item = toListItem(row);
-    if (item.validityState === 'expired') expired.push(item);
-    else if (item.validityState === 'expiring') expiring.push(item);
-    else if (item.validityDays !== null && item.validityDays <= windowDays) upcoming.push(item);
-  }
+  const totalRow = await db.queryOne(
+    `SELECT COUNT(*) AS CNT FROM DOCUMENTS D
+       LEFT JOIN SECTIONS S ON S.ID = D.SECTION_ID
+      WHERE ${VALIDITY_BASE} AND ${clause.sql}`,
+    clause.params
+  );
+
+  const rows = await db.query(
+    `${SELECT_BASE}
+      WHERE ${VALIDITY_BASE} AND ${clause.sql}
+     ORDER BY D.VALID_UNTIL ASC, D.ID
+     ROWS ? TO ?`,
+    [...clause.params, offset + 1, offset + safeLimit]
+  );
+
   return {
     window: windowDays,
-    counts: { expired: expired.length, expiring: expiring.length, upcoming: upcoming.length },
-    expired,
-    expiring,
-    upcoming,
+    bucket: currentBucket,
+    counts: {
+      expired: Number(countsRow.expired || 0),
+      expiring: Number(countsRow.expiring || 0),
+      upcoming: Number(countsRow.upcoming || 0),
+    },
+    items: rows.map(toListItem),
+    total: Number(totalRow.cnt),
+    page: safePage,
+    limit: safeLimit,
   };
 }
 
