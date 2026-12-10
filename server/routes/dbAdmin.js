@@ -57,22 +57,6 @@ function copyTree(src, dst) {
   return copied;
 }
 
-/** Скачать резервную копию базы. */
-router.get('/admin/db/export', ADMIN, async (req, res, next) => {
-  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-  const temp = path.join(os.tmpdir(), `keeper-backup-${stamp}.fbk`);
-  try {
-    await backup.backup(temp);
-    await audit.writeAudit({ action: 'DB_EXPORT', entity: 'SETTINGS', payload: { mode: 'fbk' }, req });
-    res.download(temp, `keeper-backup-${stamp}.fbk`, () => {
-      fs.unlink(temp, () => {});
-    });
-  } catch (error) {
-    fs.unlink(temp, () => {});
-    next(error);
-  }
-});
-
 /**
  * Полный пакет переноса: один zip с базой (.fbk) и всеми файлами документов.
  * Именно его нужно переносить на другой компьютер — карточки откроются сразу.

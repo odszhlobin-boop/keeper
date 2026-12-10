@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useChangeAdminPasswordMutation, useGetSummaryQuery } from '../shared/api';
@@ -99,11 +99,11 @@ export function AdminSettingsPage() {
    * Выгрузка базы. full=true — пакет «база + файлы документов» одним .zip
    * (для переноса на другой компьютер); false — только записи, .fbk.
    */
-  const exportDatabase = async (full: boolean) => {
+  const exportDatabase = async () => {
     setDbBusy(true);
     try {
       const token = getAdminToken();
-      const response = await fetch(`${apiBase()}/admin/db/export${full ? '/full' : ''}`, {
+      const response = await fetch(`${apiBase()}/admin/db/export/full`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (!response.ok) throw new Error('Не удалось выгрузить базу');
@@ -111,15 +111,10 @@ export function AdminSettingsPage() {
       const stamp = new Date().toISOString().slice(0, 10);
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
-      link.download = full ? `keeper-full-backup-${stamp}.zip` : `keeper-backup-${stamp}.fbk`;
+      link.download = `keeper-full-backup-${stamp}.zip`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 5000);
-      toast(
-        full
-          ? 'Полный пакет скачан: база и файлы документов. Переносите на другой компьютер именно его'
-          : 'Резервная копия базы скачана (.fbk, без файлов)',
-        'success',
-      );
+      toast('База с файлами документов скачана (.zip)', 'success');
     } catch (exportError) {
       toast((exportError as Error).message || 'Не удалось выгрузить базу', 'error');
     } finally {
@@ -300,17 +295,14 @@ export function AdminSettingsPage() {
       <div className="panel" style={{ marginTop: 12 }}>
         <h2 className="panel__title">Резервная копия и перенос базы</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          <b>Полный пакет</b> (.zip) содержит базу и все файлы документов — переносите на другой
-          компьютер его, карточки откроются сразу. <b>Только база</b> (.fbk) — быстрый бэкап записей
-          без файлов. Импорт понимает оба формата; прежняя база остаётся рядом с файлом базы как
+          Файл <b>.zip</b> содержит базу и все файлы документов: переносите на другой компьютер
+          его — карточки откроются сразу. Импорт принимает и старые копии .fbk (только записи,
+          без файлов). Прежняя база остаётся рядом с файлом базы как
           <span className="mono"> .before-import-…</span>.
         </p>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Button loading={dbBusy} variant="primary" onClick={() => void exportDatabase(true)}>
-            Скачать всё: база + файлы (.zip)
-          </Button>
-          <Button loading={dbBusy} onClick={() => void exportDatabase(false)}>
-            Скачать только базу (.fbk)
+          <Button loading={dbBusy} variant="primary" onClick={() => void exportDatabase()}>
+            Скачать базу с файлами (.zip)
           </Button>
           <Button loading={dbBusy} variant="danger" onClick={() => fileInputRef.current?.click()}>
             Импортировать базу
