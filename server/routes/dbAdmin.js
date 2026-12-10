@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 
 /** Экспорт и импорт базы из админ-режима: только для администратора. */
 
@@ -13,6 +13,7 @@ const adminMode = require('../lib/adminMode');
 const audit = require('../lib/audit');
 const db = require('../lib/db');
 const config = require('../lib/config');
+const filesService = require('../lib/files');
 const migrator = require('../lib/migrator');
 const backup = require('../lib/dbBackup');
 const { badRequest } = require('../lib/errors');
@@ -79,6 +80,38 @@ function checkDatabase(databasePath) {
   });
 }
 
+/**
+ * Сверка записей DOC_FILES с диском: база может ссылаться на файлы,
+ * которых нет в FILES_ROOT (например, после импорта базы с другого сервера).
+ */
+async function missingFilesOnDisk() {
+  const rows = await db.query(
+    'SELECT ID, DOCUMENT_ID, ORIGINAL_NAME, STORED_PATH FROM DOC_FILES WHERE IS_DELETED = 0 ORDER BY ID'
+  );
+  const missing = [];
+  for (const row of rows) {
+    if (!fs.existsSync(filesService.absolutePathOf(row.stored_path))) {
+      missing.push({
+        id: Number(row.id),
+        documentId: Number(row.document_id),
+        name: String(row.original_name || '').slice(0, 120),
+      });
+    }
+  }
+  return { total: rows.length, missing, missingCount: missing.length };
+}
+
+/**
+ * Проверка целостности файлов: какие записи базы не имеют файла на диске.
+ */
+router.get('/admin/files/check', ADMIN, async (_req, res, next) => {
+  try {
+    res.json(await missingFilesOnDisk());
+  } catch (error) {
+    next(error);
+  }
+});
+
 /** Загрузить резервную копию и заменить ею текущую базу. */
 router.post('/admin/db/import', ADMIN, upload.single('file'), async (req, res, next) => {
   if (!req.file) return next(badRequest('Приложите файл .fbk', { field: 'file' }));
@@ -116,14 +149,22 @@ router.post('/admin/db/import', ADMIN, upload.single('file'), async (req, res, n
 
     db.createPool();
     await migrator.migrate(() => {});
+    const integrity = await missingFilesOnDisk();
     await audit.writeAudit({
       action: 'DB_IMPORT',
       entity: 'SETTINGS',
-      payload: { documents },
+      payload: { documents, missingFiles: integrity.missingCount },
       req,
     });
 
-    res.json({ ok: true, documents, backup: previous });
+    // база могла приехать с другого сервера: предупреждаем о файлах,
+    // которые физически остались в FILES_ROOT прежнего сервера
+    res.json({
+      ok: true,
+      documents,
+      missingFiles: integrity.missingCount,
+      backup: previous,
+    });
   } catch (error) {
     // возвращаем прежнюю базу, если подмена уже произошла
     if (swapped) {

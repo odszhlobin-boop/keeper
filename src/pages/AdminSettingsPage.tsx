@@ -31,6 +31,10 @@ export function AdminSettingsPage() {
   const [version, setVersion] = useState<VersionInfo | null>(null);
   const { lastSync, lastOffline, progress: offlineProgress, sync: syncOffline } = useOfflineSync();
   const [storage, setStorage] = useState<{ usage: number; quota: number } | null>(null);
+  const [fileCheck, setFileCheck] = useState<{
+    total: number; missingCount: number; missing: Array<{ id: number; documentId: number; name: string }>;
+  } | null>(null);
+  const [fileCheckBusy, setFileCheckBusy] = useState(false);
 
   // версия ПО — публичный /version рядом с /healthz
   useEffect(() => {
@@ -58,6 +62,24 @@ export function AdminSettingsPage() {
       );
     } catch {
       toast('Не удалось обновить офлайн-копию — проверьте связь с сервером', 'error');
+    }
+  };
+
+  /** Сверка записей базы с диском: нет ли «битых ссылок» на файлы. */
+  const runFileCheck = async () => {
+    setFileCheckBusy(true);
+    try {
+      const token = getAdminToken();
+      const response = await fetch(`${apiBase()}/admin/files/check`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || 'Не удалось проверить файлы');
+      setFileCheck(body);
+    } catch (checkError) {
+      toast((checkError as Error).message || 'Не удалось проверить файлы', 'error');
+    } finally {
+      setFileCheckBusy(false);
     }
   };
 
@@ -120,7 +142,15 @@ export function AdminSettingsPage() {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.error || 'Не удалось импортировать базу');
-      toast(`База заменена: документов ${body.documents}`, 'success');
+      if (body.missingFiles > 0) {
+        toast(
+          `База заменена: документов ${body.documents}, но файлов нет на диске: ${body.missingFiles}. `
+          + 'Скопируйте папку файлов с прежнего сервера (проверка — ниже).',
+          'error',
+        );
+      } else {
+        toast(`База заменена: документов ${body.documents}`, 'success');
+      }
       setTimeout(() => window.location.reload(), 1200);
     } catch (importError) {
       toast((importError as Error).message || 'Не удалось импортировать базу', 'error');
@@ -274,6 +304,44 @@ export function AdminSettingsPage() {
             onChange={(event) => void importDatabase(event)}
           />
         </div>
+      </div>
+
+      <div className="panel" style={{ marginTop: 12 }}>
+        <h2 className="panel__title">Проверка файлов</h2>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Сверяет записи базы с папкой файлов сервера. Так видно «битые ссылки» — например,
+          после импорта базы с другого сервера: записи переехали, а сами файлы остались
+          в папке прежнего сервера (по умолчанию <span className="mono">C:\KEEPER\files</span>).
+        </p>
+        <Button loading={fileCheckBusy} onClick={() => void runFileCheck()}>
+          Проверить файлы на диске
+        </Button>
+        {fileCheck ? (
+          fileCheck.missingCount === 0 ? (
+            <p className="notice" style={{ marginTop: 12 }}>
+              Все файлы на месте: {fileCheck.total} из {fileCheck.total}.
+            </p>
+          ) : (
+            <div className="notice notice--danger" style={{ marginTop: 12 }}>
+              <b>Нет на диске: {fileCheck.missingCount} из {fileCheck.total}.</b>
+              <p style={{ marginTop: 6 }}>
+                Записи есть в базе, но сами файлы отсутствуют в папке сервера. Документы
+                открываются с ошибкой «файл не найден». Скопируйте папку файлов с прежнего
+                сервера целиком или загрузите файлы в карточки заново.
+              </p>
+              <div className="missing-files">
+                {fileCheck.missing.slice(0, 30).map((missing) => (
+                  <div key={missing.id} className="mono">
+                    карточка {missing.documentId} · {missing.name}
+                  </div>
+                ))}
+                {fileCheck.missingCount > 30 ? (
+                  <div>…и ещё {fileCheck.missingCount - 30}</div>
+                ) : null}
+              </div>
+            </div>
+          )
+        ) : null}
       </div>
 
       <div className="panel" style={{ marginTop: 12 }}>

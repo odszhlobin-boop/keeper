@@ -1066,3 +1066,6 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 }
 .admin-panel .btn--ghost:hover:not(:disabled),
 .admin-panel .btn--subtle:hover:not(:disabled) { background: #f5f5f5; }
+
+/* список файлов, которых нет на диске */
+.missing-files { max-height: 240px; overflow: auto; margin-top: 8px; font-size: 12px; line-height: 1.7; }

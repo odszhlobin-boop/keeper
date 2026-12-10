@@ -48,6 +48,18 @@ function loadDocument(src: string): Promise<pdfjs.PDFDocumentProxy> {
   return task.promise;
 }
 
+/** Человекочитаемое объяснение, почему PDF не открылся. */
+function explainLoadError(raw: string): string {
+  if (/\(404\)|Unexpected server response \(404\)/i.test(raw)) {
+    return 'файла нет на сервере. Так бывает после переноса базы (.fbk) на другой компьютер: '
+      + 'в базе запись есть, а сам файл лежит в папке файлов прежнего сервера. '
+      + 'Скопируйте папку файлов целиком (по умолчанию C:\\KEEPER\\files) или загрузите файл в карточку заново.';
+  }
+  if (/\(40[13]\)/i.test(raw)) return 'нет доступа к файлу. Попробуйте обновить страницу.';
+  if (/password/i.test(raw)) return 'файл защищён паролем.';
+  return raw || 'не удалось открыть файл';
+}
+
 /** Отступ между листами, px — должен совпадать с gap в CSS. */
 const PAGE_GAP = 12;
 /** Запас сверху и снизу, в пределах которого страницы уже отрисованы. */
@@ -131,7 +143,7 @@ export function PdfViewer({ fileId, name, src, initialQuery, onClose }: PdfViewe
       })
       .catch((error: Error) => {
         if (cancelled) return;
-        setErrorText(error.message || 'не удалось открыть файл');
+        setErrorText(explainLoadError(error.message || ''));
         setStatus('error');
       });
 
