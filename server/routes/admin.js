@@ -81,18 +81,58 @@ router.post('/admin/drop', async (req, res, next) => {
   }
 });
 
-/** Журнал входов в админ-режим: кто, с какого компьютера и когда. */
+/**
+ * Журнал входов в админ-режим: одинаковые пользователи (один компьютер)
+ * сгруппированы — показываем последний вход и общее число входов.
+ */
 router.get('/admin/logins', adminMode.requireAdmin, async (req, res, next) => {
   try {
-    const limit = Math.min(200, v.int(req.query._limit, '_limit') || 100);
     const rows = await db.query(
-      `SELECT ID, AT_TS, IP, IS_ADMIN, ACT, PAYLOAD
+      `SELECT ID, AT_TS, IP, ACT, PAYLOAD
          FROM AUDIT_LOG
         WHERE ACT IN ('ADMIN_ELEVATE', 'ADMIN_DROP', 'ADMIN_ELEVATE_FAILED')
-        ORDER BY AT_TS DESC ROWS ?`,
-      [limit]
+        ORDER BY AT_TS DESC ROWS 500`
     );
-    res.json(rows.map(audit.toDto));
+
+    const groups = new Map();
+    for (const row of rows) {
+      let payload = {};
+      try {
+        payload = row.payload ? JSON.parse(row.payload) : {};
+      } catch {
+        payload = {};
+      }
+      const ip = (row.ip || payload.ip || '').replace(/^::ffff:/, '') || '';
+      const hostname = typeof payload.hostname === 'string' ? payload.hostname : '';
+      const browser = typeof payload.userAgent === 'string' ? payload.userAgent : '';
+      // один пользователь = один компьютер: имя в сети, иначе IP.
+      // старые записи без имени для локального адреса сливаем в localhost
+      const loopback = ip === '127.0.0.1' || ip === '::1';
+      const key = loopback ? 'localhost' : (hostname || ip || 'unknown');
+
+      let group = groups.get(key);
+      if (!group) {
+        group = {
+          key,
+          hostname: hostname || (loopback ? 'localhost' : null),
+          ip: ip || null,
+          browser,
+          lastAt: row.at_ts instanceof Date ? row.at_ts.toISOString() : row.at_ts,
+          lastAction: row.act,
+          logins: 0,
+          failed: 0,
+          enters: 0,
+        };
+        groups.set(key, group);
+      }
+      // строки идут от новых к старым: первая встреченная — последний вход
+      if (row.act === 'ADMIN_ELEVATE') group.logins += 1;
+      if (row.act === 'ADMIN_ELEVATE_FAILED') group.failed += 1;
+      if (row.act === 'ADMIN_ELEVATE' || row.act === 'ADMIN_ELEVATE_FAILED') group.enters += 1;
+    }
+
+    const items = [...groups.values()].sort((a, b) => String(b.lastAt).localeCompare(String(a.lastAt)));
+    res.json(items);
   } catch (error) {
     next(error);
   }

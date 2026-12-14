@@ -110,6 +110,22 @@ export interface DocumentFull extends DocumentListItem {
   textInfo: DocumentTextInfo;
 }
 
+export interface LoginGroupDto {
+  key: string;
+  hostname: string | null;
+  ip: string | null;
+  /** User-Agent последнего входа */
+  browser: string;
+  lastAt: string | null;
+  lastAction: string;
+  /** успешные входы */
+  logins: number;
+  /** неудачные попытки */
+  failed: number;
+  /** всего попыток входа (успешные + неудачные) */
+  enters: number;
+}
+
 export interface ValidityQueueDto {
   window: number;
   bucket: 'expired' | 'expiring' | 'upcoming';
@@ -263,9 +279,9 @@ export const api = createApi({
       query: () => '/stats/summary',
       providesTags: ['Stats'],
     }),
-    /** Журнал входов в админ-режим: время, компьютер, браузер. */
-    getLogins: build.query<AuditDto[], number | void>({
-      query: (limit) => ({ url: '/admin/logins', params: { _limit: limit || 100 } }),
+    /** Журнал входов в админ-режим: сгруппировано по компьютерам. */
+    getLogins: build.query<LoginGroupDto[], void>({
+      query: () => '/admin/logins',
       providesTags: ['Audit'],
     }),
 

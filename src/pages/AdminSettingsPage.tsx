@@ -1,20 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useChangeAdminPasswordMutation, useGetLoginsQuery, useGetSummaryQuery } from '../shared/api';
 import { Button, EmptyState, Field, PasswordInput, useConfirm } from '../shared/ui';
-import { classNames, formatBytes, formatDate, formatDateTime, getAdminToken, toast } from '../shared/lib';
+import { formatBytes, formatDate, formatDateTime, getAdminToken, plural, toast } from '../shared/lib';
 import { getStorageInfo, useOfflineSync } from '../shared/offline';
-
-/** Понятная подпись события входа. */
-function loginActionLabel(action: string): string {
-  switch (action) {
-    case 'ADMIN_ELEVATE': return 'вход';
-    case 'ADMIN_DROP': return 'выход';
-    case 'ADMIN_ELEVATE_FAILED': return 'неверный пароль';
-    default: return action;
-  }
-}
 
 /** Короткое имя браузера из User-Agent — без лишних деталей. */
 function shortBrowser(userAgent: string): string {
@@ -48,7 +38,7 @@ export function AdminSettingsPage() {
     data: logins,
     isFetching: loginsFetching,
     refetch: refetchLogins,
-  } = useGetLoginsQuery(100);
+  } = useGetLoginsQuery();
   const confirm = useConfirm();
   const [currentPassword, setCurrent] = useState('');
   const [nextPassword, setNext] = useState('');
@@ -386,45 +376,36 @@ export function AdminSettingsPage() {
       <div className="panel" style={{ marginTop: 12 }}>
         <h2 className="panel__title">Учёт входов</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          Кто и с какого компьютера входил в админ-режим. Компьютер определяется по имени
-          в сети (обратный DNS) или по IP; журнал хранится в аудите и показан в прокручиваемом окне.
+          Кто и с какого компьютера входил в админ-режим. Одинаковые пользователи
+          сгруппированы: показан последний вход и общее число входов. Компьютер определяется
+          по имени в сети (обратный DNS) или по IP.
         </p>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
           <Button size="s" loading={loginsFetching} onClick={() => void refetchLogins()}>
             Обновить журнал
           </Button>
           <span className="muted" style={{ fontSize: 12 }}>
-            {logins ? `записей: ${logins.length}` : ''}
+            {logins ? `пользователей: ${logins.length}` : ''}
           </span>
         </div>
         {logins && logins.length > 0 ? (
           <div className="login-log" role="log" aria-label="Журнал входов в админ-режим">
-            {logins.map((entry) => {
-              const payload = (entry.payload && typeof entry.payload === 'object'
-                ? entry.payload
-                : {}) as Record<string, unknown>;
-              const hostname = typeof payload.hostname === 'string' ? payload.hostname : '';
-              const ip = typeof payload.ip === 'string' ? payload.ip : (entry.ip || '');
-              const browser = typeof payload.userAgent === 'string'
-                ? shortBrowser(payload.userAgent)
-                : '';
-              return (
-                <div key={entry.id} className="login-log__row">
-                  <span className="login-log__time mono">{formatDateTime(entry.at)}</span>
-                  <span className="login-log__where">
-                    <b>{hostname || ip || 'неизвестно'}</b>
-                    {hostname && ip ? <span className="muted"> · {ip}</span> : null}
-                  </span>
-                  <span className="login-log__browser muted">{browser}</span>
-                  <span className={classNames('login-log__result', {
-                    'login-log__result--fail': entry.action === 'ADMIN_ELEVATE_FAILED',
-                  })}
-                  >
-                    {loginActionLabel(entry.action)}
-                  </span>
-                </div>
-              );
-            })}
+            {logins.map((group) => (
+              <div key={group.key} className="login-log__row">
+                <span className="login-log__time mono">{formatDateTime(group.lastAt)}</span>
+                <span className="login-log__where">
+                  <b>{group.hostname || group.ip || 'неизвестно'}</b>
+                  {group.hostname && group.ip ? <span className="muted"> · {group.ip}</span> : null}
+                </span>
+                <span className="login-log__browser muted">{shortBrowser(group.browser)}</span>
+                <span className="login-log__count">
+                  {group.logins} {plural(group.logins, ['вход', 'входа', 'входов'])}
+                  {group.failed > 0 ? (
+                    <span className="login-log__result--fail"> · ошибок {group.failed}</span>
+                  ) : null}
+                </span>
+              </div>
+            ))}
           </div>
         ) : (
           <p className="muted" style={{ marginBottom: 0 }}>
