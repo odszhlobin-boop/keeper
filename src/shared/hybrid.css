@@ -283,7 +283,7 @@ a:hover { text-decoration: underline; }
   font-size: 14px;
   color: var(--grey-26);
 }
-.tree-node:hover { background: var(--grey-94); color: var(--ink); }
+.tree-node:hover { background: #eaf3fc; color: var(--ink); box-shadow: inset 3px 0 0 #0f6cbd; }
 .tree-node--active {
   background: var(--paper);
   color: var(--ink);

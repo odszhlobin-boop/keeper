@@ -1,4 +1,4 @@
-/* ============================================================================
+﻿/* ============================================================================
    KEEPER — визуал Fluent 2 (microsoft/fluentui v9) в синих оттенках.
 
    Что взято из Fluent 2 без изменений:
@@ -1010,6 +1010,9 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 .file-picker__name b { display: block; overflow-wrap: anywhere; }
 /* кнопка не сжимается из-за длинного имени файла */
 .file-picker__row > .arrow-btn { flex: 0 0 auto; }
+.file-picker__row--clickable { cursor: pointer; }
+.file-picker__row--clickable:hover { border-color: #0f6cbd; background: #eaf3fc; }
+.file-picker__row--clickable:focus-visible { outline: var(--focus); outline-offset: 2px; }
 
 /* текстовый слой pdf.js поверх холста: выделение текста мышью */
 .viewer__page .textLayer {
@@ -1069,3 +1072,27 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 
 /* список файлов, которых нет на диске */
 .missing-files { max-height: 240px; overflow: auto; margin-top: 8px; font-size: 12px; line-height: 1.7; }
+
+/* журнал входов в админ-панели: прокручиваемый список */
+.login-log {
+  max-height: 260px; overflow-y: auto;
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusLarge);
+  padding: 4px 0;
+}
+.login-log__row {
+  display: grid; grid-template-columns: 150px 1fr auto auto; gap: 12px;
+  align-items: baseline; padding: 7px 12px;
+  border-bottom: var(--strokeWidthThin) solid var(--colorNeutralStroke3);
+  font-size: var(--fontSizeBase200);
+}
+.login-log__row:last-child { border-bottom: 0; }
+.login-log__row:hover { background: var(--colorNeutralBackground2); }
+.login-log__time { color: var(--colorNeutralForeground3); white-space: nowrap; }
+.login-log__where { min-width: 0; overflow-wrap: anywhere; }
+.login-log__browser { white-space: nowrap; }
+.login-log__result {
+  white-space: nowrap; font-weight: var(--fontWeightSemibold);
+  color: var(--colorStatusSuccessForeground1, #107c10);
+}
+.login-log__result--fail { color: var(--colorStatusDangerForeground1, #c4312b); }

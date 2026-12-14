@@ -1,10 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
-import { useChangeAdminPasswordMutation, useGetSummaryQuery } from '../shared/api';
+import { useChangeAdminPasswordMutation, useGetLoginsQuery, useGetSummaryQuery } from '../shared/api';
 import { Button, EmptyState, Field, PasswordInput, useConfirm } from '../shared/ui';
-import { formatBytes, formatDate, formatDateTime, getAdminToken, toast } from '../shared/lib';
+import { classNames, formatBytes, formatDate, formatDateTime, getAdminToken, toast } from '../shared/lib';
 import { getStorageInfo, useOfflineSync } from '../shared/offline';
+
+/** Понятная подпись события входа. */
+function loginActionLabel(action: string): string {
+  switch (action) {
+    case 'ADMIN_ELEVATE': return 'вход';
+    case 'ADMIN_DROP': return 'выход';
+    case 'ADMIN_ELEVATE_FAILED': return 'неверный пароль';
+    default: return action;
+  }
+}
+
+/** Короткое имя браузера из User-Agent — без лишних деталей. */
+function shortBrowser(userAgent: string): string {
+  const ua = String(userAgent || '');
+  if (/Edg\//.test(ua)) return 'Edge';
+  if (/OPR\/|Opera/.test(ua)) return 'Opera';
+  if (/Firefox\//.test(ua)) return 'Firefox';
+  if (/Chrome\//.test(ua)) return 'Chrome';
+  if (/Safari\//.test(ua)) return 'Safari';
+  return '';
+}
 
 interface VersionInfo {
   version: string;
@@ -23,6 +44,11 @@ export function AdminSettingsPage() {
   const { active, drop } = useAdmin();
   const [change, state] = useChangeAdminPasswordMutation();
   const { data: summary } = useGetSummaryQuery();
+  const {
+    data: logins,
+    isFetching: loginsFetching,
+    refetch: refetchLogins,
+  } = useGetLoginsQuery(100);
   const confirm = useConfirm();
   const [currentPassword, setCurrent] = useState('');
   const [nextPassword, setNext] = useState('');
@@ -190,8 +216,8 @@ export function AdminSettingsPage() {
     <section className="content">
       <div className="page-head">
         <div>
-          <h1 className="page-title">Настройки</h1>
-          <p className="page-sub">Пароль админ-режима и состояние картотеки</p>
+          <h1 className="page-title">Админ-панель</h1>
+          <p className="page-sub">Пароль, картотека, резервные копии и журнал входов</p>
         </div>
         <div className="page-head__actions">
           <Button onClick={() => void drop()}>Выключить админ-режим</Button>
@@ -355,6 +381,56 @@ export function AdminSettingsPage() {
             </div>
           )
         ) : null}
+      </div>
+
+      <div className="panel" style={{ marginTop: 12 }}>
+        <h2 className="panel__title">Учёт входов</h2>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Кто и с какого компьютера входил в админ-режим. Компьютер определяется по имени
+          в сети (обратный DNS) или по IP; журнал хранится в аудите и показан в прокручиваемом окне.
+        </p>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 10 }}>
+          <Button size="s" loading={loginsFetching} onClick={() => void refetchLogins()}>
+            Обновить журнал
+          </Button>
+          <span className="muted" style={{ fontSize: 12 }}>
+            {logins ? `записей: ${logins.length}` : ''}
+          </span>
+        </div>
+        {logins && logins.length > 0 ? (
+          <div className="login-log" role="log" aria-label="Журнал входов в админ-режим">
+            {logins.map((entry) => {
+              const payload = (entry.payload && typeof entry.payload === 'object'
+                ? entry.payload
+                : {}) as Record<string, unknown>;
+              const hostname = typeof payload.hostname === 'string' ? payload.hostname : '';
+              const ip = typeof payload.ip === 'string' ? payload.ip : (entry.ip || '');
+              const browser = typeof payload.userAgent === 'string'
+                ? shortBrowser(payload.userAgent)
+                : '';
+              return (
+                <div key={entry.id} className="login-log__row">
+                  <span className="login-log__time mono">{formatDateTime(entry.at)}</span>
+                  <span className="login-log__where">
+                    <b>{hostname || ip || 'неизвестно'}</b>
+                    {hostname && ip ? <span className="muted"> · {ip}</span> : null}
+                  </span>
+                  <span className="login-log__browser muted">{browser}</span>
+                  <span className={classNames('login-log__result', {
+                    'login-log__result--fail': entry.action === 'ADMIN_ELEVATE_FAILED',
+                  })}
+                  >
+                    {loginActionLabel(entry.action)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="muted" style={{ marginBottom: 0 }}>
+            {logins ? 'Входов пока не было.' : 'Загружаю журнал…'}
+          </p>
+        )}
       </div>
 
       <div className="panel" style={{ marginTop: 12 }}>

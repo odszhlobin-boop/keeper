@@ -263,6 +263,11 @@ export const api = createApi({
       query: () => '/stats/summary',
       providesTags: ['Stats'],
     }),
+    /** Журнал входов в админ-режим: время, компьютер, браузер. */
+    getLogins: build.query<AuditDto[], number | void>({
+      query: (limit) => ({ url: '/admin/logins', params: { _limit: limit || 100 } }),
+      providesTags: ['Audit'],
+    }),
 
     // ---- админ-режим
     elevate: build.mutation<{ admin: boolean; token: string; expiresIn: string }, { password: string }>({
@@ -298,6 +303,7 @@ export const {
   useUpdateSectionMutation,
   useDeleteSectionMutation,
   useGetSummaryQuery,
+  useGetLoginsQuery,
   useElevateMutation,
   useDropAdminMutation,
   useChangeAdminPasswordMutation,

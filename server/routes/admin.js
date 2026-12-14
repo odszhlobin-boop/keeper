@@ -1,5 +1,6 @@
 'use strict';
 
+const dns = require('dns').promises;
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const adminMode = require('../lib/adminMode');
@@ -18,16 +19,44 @@ const elevateLimiter = rateLimit({
   message: { error: 'Слишком много попыток, подождите минуту', code: 'RATE_LIMITED' },
 });
 
+/**
+ * Кто вошёл: IP, имя компьютера (обратный DNS, если отвечает) и браузер.
+ * Обратный DNS ограничен по времени — вход не должен ждать сеть.
+ */
+async function clientInfo(req) {
+  const ip = (req.ip || req.socket?.remoteAddress || '').replace(/^::ffff:/, '') || null;
+  let hostname = null;
+  if (ip) {
+    try {
+      const names = await Promise.race([
+        dns.reverse(ip),
+        new Promise((resolve) => setTimeout(() => resolve([]), 400)),
+      ]);
+      hostname = names && names[0] ? String(names[0]).replace(/\.$/, '') : null;
+    } catch {
+      hostname = null;
+    }
+  }
+  return {
+    ip,
+    hostname: hostname || (ip === '127.0.0.1' || ip === '::1' ? 'localhost' : null),
+    userAgent: String(req.headers['user-agent'] || '').slice(0, 200),
+  };
+}
+
 router.post('/admin/elevate', elevateLimiter, async (req, res, next) => {
   try {
     const password = v.str(req.body.password, 'password', { required: true, max: 200 });
+    const info = await clientInfo(req);
     const ok = await adminMode.verifyPassword(password);
     if (!ok) {
-      await audit.writeAudit({ action: 'ADMIN_ELEVATE_FAILED', entity: 'SETTINGS', req });
+      await audit.writeAudit({
+        action: 'ADMIN_ELEVATE_FAILED', entity: 'SETTINGS', payload: info, req,
+      });
       return res.status(403).json({ error: 'Неверный пароль', code: 'INVALID_PASSWORD' });
     }
     req.isAdmin = true;
-    await audit.writeAudit({ action: 'ADMIN_ELEVATE', entity: 'SETTINGS', req });
+    await audit.writeAudit({ action: 'ADMIN_ELEVATE', entity: 'SETTINGS', payload: info, req });
     res.json({ admin: true, token: adminMode.signToken(), expiresIn: adminMode.jwtExpires });
   } catch (error) {
     next(error);
@@ -42,8 +71,28 @@ router.post('/admin/drop', async (req, res, next) => {
   try {
     // выход должен гасить выданный токен, а не только состояние на клиенте
     adminMode.revokeToken(adminMode.readToken(req));
-    if (req.isAdmin) await audit.writeAudit({ action: 'ADMIN_DROP', entity: 'SETTINGS', req });
+    if (req.isAdmin) {
+      const info = await clientInfo(req);
+      await audit.writeAudit({ action: 'ADMIN_DROP', entity: 'SETTINGS', payload: info, req });
+    }
     res.json({ admin: false });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** Журнал входов в админ-режим: кто, с какого компьютера и когда. */
+router.get('/admin/logins', adminMode.requireAdmin, async (req, res, next) => {
+  try {
+    const limit = Math.min(200, v.int(req.query._limit, '_limit') || 100);
+    const rows = await db.query(
+      `SELECT ID, AT_TS, IP, IS_ADMIN, ACT, PAYLOAD
+         FROM AUDIT_LOG
+        WHERE ACT IN ('ADMIN_ELEVATE', 'ADMIN_DROP', 'ADMIN_ELEVATE_FAILED')
+        ORDER BY AT_TS DESC ROWS ?`,
+      [limit]
+    );
+    res.json(rows.map(audit.toDto));
   } catch (error) {
     next(error);
   }

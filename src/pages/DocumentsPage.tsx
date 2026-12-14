@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -7,7 +7,6 @@ import {
 } from '../shared/api';
 import { Button, Chip, EmptyState, Modal, SkeletonRows } from '../shared/ui';
 import { formatBytes, toast } from '../shared/lib';
-import { ArrowButton } from '../shared/ArrowButton';
 import { SectionTree } from '../widgets/SectionTree';
 import { DocumentsTable } from '../widgets/DocumentsTable';
 import { FileViewer, type ViewerFile } from '../widgets/FileViewer';
@@ -282,19 +281,28 @@ export function DocumentsPage() {
         <p className="modal__text" style={{ marginTop: 0 }}>{picker ? picker.title : ''}</p>
         <div className="file-picker">
           {(picker?.files || []).map((file) => (
-            <div className="file-picker__row" key={file.id}>
+            <div
+              key={file.id}
+              className="file-picker__row file-picker__row--clickable"
+              role="button"
+              tabIndex={0}
+              title="Открыть в просмотрщике"
+              onClick={() => {
+                openFile({ id: file.id, name: file.originalName, mime: file.mime });
+                setPicker(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  openFile({ id: file.id, name: file.originalName, mime: file.mime });
+                  setPicker(null);
+                }
+              }}
+            >
               <div className="file-picker__name">
                 <b>{file.originalName}</b>
                 <div className="muted">{formatBytes(file.sizeBytes)}</div>
               </div>
-              <ArrowButton
-                text="Просмотр"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  openFile({ id: file.id, name: file.originalName, mime: file.mime });
-                  setPicker(null);
-                }}
-              />
             </div>
           ))}
         </div>

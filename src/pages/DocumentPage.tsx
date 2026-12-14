@@ -203,20 +203,38 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
   const [deleteFile] = useDeleteFileMutation();
   const confirm = useConfirm();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const onSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const form = new FormData();
-    form.append('file', file);
-    form.append('documentId', String(document.id));
-    try {
-      await uploadFile(form).unwrap();
-      toast('Файл загружен', 'success');
-    } catch (error) {
-      toast((error as { data?: { error?: string } })?.data?.error || 'Не удалось загрузить файл', 'error');
-    }
+    const picked = Array.from(event.target.files || []);
     event.target.value = '';
+    if (picked.length === 0) return;
+
+    let uploaded = 0;
+    const failed: string[] = [];
+    setProgress({ done: 0, total: picked.length });
+    for (const file of picked) {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('documentId', String(document.id));
+      try {
+        await uploadFile(form).unwrap();
+        uploaded += 1;
+      } catch {
+        failed.push(file.name);
+      }
+      setProgress({ done: uploaded + failed.length, total: picked.length });
+    }
+    setProgress(null);
+
+    if (failed.length) {
+      toast(
+        `Загружено ${uploaded} из ${picked.length}. Не удалось: ${failed.join(', ')}`,
+        'error',
+      );
+    } else {
+      toast(`Загружено файлов: ${uploaded}`, 'success');
+    }
   };
 
   const openFileInViewer = (file: FileDto) => {
@@ -285,19 +303,20 @@ function FilesTab({ document, onOpen }: { document: DocumentFull; onOpen: (file:
         <div style={{ marginTop: 14 }}>
           <Button
             variant="primary"
-            loading={uploadState.isLoading}
+            loading={Boolean(progress)}
             onClick={() => fileInputRef.current?.click()}
           >
-            + документ
+            {progress ? `Загрузка ${progress.done}/${progress.total}` : '+ документ'}
           </Button>
           <input
             ref={fileInputRef}
             type="file"
             hidden
+            multiple
             onChange={(event) => void onSelect(event)}
           />
           <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>
-            pdf, docx, xlsx, jpg, zip — до 50 МБ
+            pdf, docx, xlsx, jpg, zip — до 50 МБ; можно выбрать несколько
           </div>
         </div>
       ) : null}

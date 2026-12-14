@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useGetSummaryQuery } from '../shared/api';
@@ -150,7 +150,7 @@ export function Shell() {
           </NavLink>
           {active ? <NavLink to="/trash">Корзина</NavLink> : null}
           {active ? <NavLink to="/admin/reference">Справочники</NavLink> : null}
-          {active ? <NavLink to="/admin/settings">Настройки</NavLink> : null}
+          {active ? <NavLink to="/admin/settings">Админ-панель</NavLink> : null}
         </nav>
 
         <div className="header-search">
