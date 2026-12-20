@@ -1125,6 +1125,12 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
 }
 .login-log__result--fail { color: var(--colorStatusDangerForeground1, #c4312b); }
 
-/* подсказки по установке PWA */
-.install-steps { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 8px; font-size: var(--fontSizeBase300); line-height: 1.45; }
-.install-steps li { padding-left: 2px; }
+/* команда для ярлыка-приложения */
+.install-command {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 12px; margin-bottom: 4px;
+  border: var(--strokeWidthThin) solid var(--colorNeutralStroke2);
+  border-radius: var(--borderRadiusMedium);
+  background: var(--colorNeutralBackground2);
+}
+.install-command code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }

@@ -276,60 +276,22 @@ export function Shell() {
         onClose={() => setInstallHelpOpen(false)}
         footer={<Button variant="primary" onClick={() => setInstallHelpOpen(false)}>Понятно</Button>}
       >
-        {!window.isSecureContext ? (
-          <>
-            <p className="modal__text">
-              Страница открыта по обычному адресу <span className="mono">{window.location.origin}</span> —
-              браузер считает его небезопасным и поэтому не показывает установку PWA.
-              Так работают Chrome и Edge: установка и офлайн-режим доступны только на
-              <b> https://</b> или на <b>localhost</b>.
-            </p>
-            <p className="modal__text">Как поставить приложение:</p>
-            <ol className="install-steps">
-              <li>
-                <b>Правильный способ — HTTPS.</b> Поднимите перед KEEPER прокси с сертификатом
-                (nginx/Caddy/IIS) и открывайте сайт по <span className="mono">https://…</span> —
-                тогда появится обычная кнопка установки и офлайн-режим.
-              </li>
-              <li>
-                <b>Быстро, без сертификата (Chrome/Edge на каждом ПК):</b> откройте
-                <span className="mono"> chrome://flags/#unsafely-treat-insecure-origin-as-secure</span>,
-                впишите <span className="mono">{window.location.origin}</span>, выберите <b>Enabled</b> и
-                перезапустите браузер. После этого кнопка «Установить» заработает.
-              </li>
-              <li>
-                <b>Ярлык-приложение без установки:</b> на рабочем столе создайте ярлык
-                <span className="mono"> chrome.exe --app={window.location.origin}</span>
-                (или <span className="mono">msedge.exe --app=…</span>) — KEEPER откроется в отдельном
-                окне без адресной строки, как приложение.
-              </li>
-            </ol>
-          </>
-        ) : (
-          <>
-            <p className="modal__text">
-              Браузер не показал окно установки сам — установите вручную.
-            </p>
-            <ol className="install-steps">
-              <li>
-                <b>Chrome / Edge:</b> меню <b>⋮</b> → «Установить приложение» (или иконка установки
-                в адресной строке). В некоторых сборках — «Сохранить и поделиться» → «Установить
-                приложение».
-              </li>
-              <li>
-                <b>Safari на iPhone/iPad:</b> «Поделиться» → «На экран „Домой“».
-              </li>
-              <li>
-                <b>Firefox</b> установку PWA на компьютере не поддерживает — откройте в Chrome или Edge.
-              </li>
-            </ol>
-          </>
-        )}
-        <p className="muted" style={{ marginBottom: 0, fontSize: 12 }}>
-          Адрес: <span className="mono">{window.location.origin}</span> ·
-          защищённое соединение: {window.isSecureContext ? 'да' : 'нет'} ·
-          сервис-воркер: {'serviceWorker' in navigator ? 'поддерживается' : 'нет'}
+        <p className="modal__text" style={{ marginTop: 0 }}>
+          Создайте на рабочем столе ярлык и укажите в нём команду:
         </p>
+        <div className="install-command">
+          <code className="mono">chrome.exe --app=http://10.180.160.167:8444/</code>
+          <Button
+            size="s"
+            variant="secondary"
+            onClick={() => {
+              void navigator.clipboard.writeText('chrome.exe --app=http://10.180.160.167:8444/');
+              toast('Команда скопирована', 'success');
+            }}
+          >
+            Скопировать
+          </Button>
+        </div>
       </Modal>
     </div>
   );
