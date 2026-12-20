@@ -25,6 +25,27 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// Chrome/Edge присылают beforeinstallprompt один раз, иногда ещё до того, как
+// React успел подписаться. Ловим событие сразу при загрузке модуля.
+interface InstallPromptLike extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+declare global {
+  interface Window {
+    __keeperInstallPrompt?: InstallPromptLike | null;
+  }
+}
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  window.__keeperInstallPrompt = event as InstallPromptLike;
+  window.dispatchEvent(new Event('keeper:installprompt'));
+});
+window.addEventListener('appinstalled', () => {
+  window.__keeperInstallPrompt = null;
+  window.dispatchEvent(new Event('keeper:installprompt'));
+});
+
 const container = document.getElementById('root');
 if (!container) throw new Error('Не найден контейнер #root');
 

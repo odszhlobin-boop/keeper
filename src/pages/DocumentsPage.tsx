@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import {
@@ -217,8 +217,8 @@ export function DocumentsPage() {
             <span className="muted toolbar__query">Поиск: «{q}»</span>
           ) : null}
           {(q || validity || sectionId) ? (
-            <Button size="s" variant="subtle" onClick={() => setSearchParams(new URLSearchParams())}>
-              Сбросить
+            <Button variant="secondary" className="filter-reset" onClick={() => setSearchParams(new URLSearchParams())}>
+              Сбросить фильтр
             </Button>
           ) : null}
         </div>

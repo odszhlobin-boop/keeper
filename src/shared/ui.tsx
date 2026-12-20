@@ -1,4 +1,4 @@
-import {
+﻿import {
   createContext, useContext, useEffect, useMemo, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode,
   type SelectHTMLAttributes, type TextareaHTMLAttributes,
@@ -7,7 +7,7 @@ import { classNames, dismissToast, subscribeToasts, type ToastItem } from './lib
 import type { ToastKind } from './lib';
 
 // ---------------------------------------------------------------- Button
-type ButtonVariant = 'primary' | 'ghost' | 'danger' | 'subtle';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'subtle';
 type ButtonSize = 's' | 'm';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

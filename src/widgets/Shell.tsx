@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAdmin } from '../app/admin';
 import { useGetSummaryQuery } from '../shared/api';
@@ -7,11 +7,8 @@ import { formatDateTime, toast } from '../shared/lib';
 import { useOfflineSync } from '../shared/offline';
 import { LogoMark } from './LogoMark';
 
-/** Событие Chrome «можно установить приложение». В стандарт DOM пока не попало. */
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
+/** Событие Chrome «можно установить приложение» (ловим в main.tsx до старта React). */
+type InstallPromptLike = NonNullable<Window['__keeperInstallPrompt']>;
 
 /** Иконка в стиле Fluent: контур 16 px, скругления 1.5. */
 function LockIcon() {
@@ -33,7 +30,14 @@ export function Shell() {
   const location = useLocation();
   const { data: summary } = useGetSummaryQuery();
   const [serverDown, setServerDown] = useState(false);
-  const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installEvent, setInstallEvent] = useState<InstallPromptLike | null>(
+    () => window.__keeperInstallPrompt || null
+  );
+  const [installHelpOpen, setInstallHelpOpen] = useState(false);
+  const [standalone] = useState(() => (
+    window.matchMedia('(display-mode: standalone)').matches
+    || Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+  ));
   const { lastSync, lastOffline, progress: syncing, sync: syncOffline } = useOfflineSync();
 
   // поле в шапке показывает действующий фильтр поиска, в том числе из ссылки
@@ -57,21 +61,32 @@ export function Shell() {
     }
   };
 
-  // Установка как приложение: браузер сам решает, когда предложить,
-  // мы лишь показываем кнопку, если он это предложил
+  // Установка как приложение: событие могло прийти до монтирования React —
+  // main.tsx сохраняет его в window.__keeperInstallPrompt
   useEffect(() => {
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallEvent(event as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => setInstallEvent(null);
-    window.addEventListener('beforeinstallprompt', onPrompt);
-    window.addEventListener('appinstalled', onInstalled);
+    const refresh = () => setInstallEvent(window.__keeperInstallPrompt || null);
+    window.addEventListener('keeper:installprompt', refresh);
+    window.addEventListener('appinstalled', refresh);
+    refresh();
     return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt);
-      window.removeEventListener('appinstalled', onInstalled);
+      window.removeEventListener('keeper:installprompt', refresh);
+      window.removeEventListener('appinstalled', refresh);
     };
   }, []);
+
+  /** Нажать «Установить»: показать системное окно или объяснить, как поставить. */
+  const install = async () => {
+    if (!installEvent) {
+      setInstallHelpOpen(true);
+      return;
+    }
+    try {
+      await installEvent.prompt();
+      await installEvent.userChoice.catch(() => undefined);
+    } finally {
+      setInstallEvent(null);
+    }
+  };
 
   // «Документы» — это и картотека, и карточка документа: подсвечиваем оба
   const documentsActive = location.pathname === '/' || location.pathname.startsWith('/documents');
@@ -177,14 +192,12 @@ export function Shell() {
         </div>
 
         <div className="header-actions">
-          {installEvent ? (
+          {!standalone ? (
             <Button
               size="s"
-              variant="subtle"
-              onClick={async () => {
-                await installEvent.prompt();
-                setInstallEvent(null);
-              }}
+              variant={installEvent ? 'primary' : 'secondary'}
+              title="Установить KEEPER как приложение"
+              onClick={() => void install()}
             >
               Установить
             </Button>
@@ -255,6 +268,68 @@ export function Shell() {
             }}
           />
         </Field>
+      </Modal>
+
+      <Modal
+        open={installHelpOpen}
+        title="Установить KEEPER как приложение"
+        onClose={() => setInstallHelpOpen(false)}
+        footer={<Button variant="primary" onClick={() => setInstallHelpOpen(false)}>Понятно</Button>}
+      >
+        {!window.isSecureContext ? (
+          <>
+            <p className="modal__text">
+              Страница открыта по обычному адресу <span className="mono">{window.location.origin}</span> —
+              браузер считает его небезопасным и поэтому не показывает установку PWA.
+              Так работают Chrome и Edge: установка и офлайн-режим доступны только на
+              <b> https://</b> или на <b>localhost</b>.
+            </p>
+            <p className="modal__text">Как поставить приложение:</p>
+            <ol className="install-steps">
+              <li>
+                <b>Правильный способ — HTTPS.</b> Поднимите перед KEEPER прокси с сертификатом
+                (nginx/Caddy/IIS) и открывайте сайт по <span className="mono">https://…</span> —
+                тогда появится обычная кнопка установки и офлайн-режим.
+              </li>
+              <li>
+                <b>Быстро, без сертификата (Chrome/Edge на каждом ПК):</b> откройте
+                <span className="mono"> chrome://flags/#unsafely-treat-insecure-origin-as-secure</span>,
+                впишите <span className="mono">{window.location.origin}</span>, выберите <b>Enabled</b> и
+                перезапустите браузер. После этого кнопка «Установить» заработает.
+              </li>
+              <li>
+                <b>Ярлык-приложение без установки:</b> на рабочем столе создайте ярлык
+                <span className="mono"> chrome.exe --app={window.location.origin}</span>
+                (или <span className="mono">msedge.exe --app=…</span>) — KEEPER откроется в отдельном
+                окне без адресной строки, как приложение.
+              </li>
+            </ol>
+          </>
+        ) : (
+          <>
+            <p className="modal__text">
+              Браузер не показал окно установки сам — установите вручную.
+            </p>
+            <ol className="install-steps">
+              <li>
+                <b>Chrome / Edge:</b> меню <b>⋮</b> → «Установить приложение» (или иконка установки
+                в адресной строке). В некоторых сборках — «Сохранить и поделиться» → «Установить
+                приложение».
+              </li>
+              <li>
+                <b>Safari на iPhone/iPad:</b> «Поделиться» → «На экран „Домой“».
+              </li>
+              <li>
+                <b>Firefox</b> установку PWA на компьютере не поддерживает — откройте в Chrome или Edge.
+              </li>
+            </ol>
+          </>
+        )}
+        <p className="muted" style={{ marginBottom: 0, fontSize: 12 }}>
+          Адрес: <span className="mono">{window.location.origin}</span> ·
+          защищённое соединение: {window.isSecureContext ? 'да' : 'нет'} ·
+          сервис-воркер: {'serviceWorker' in navigator ? 'поддерживается' : 'нет'}
+        </p>
       </Modal>
     </div>
   );

@@ -496,6 +496,10 @@ a:hover { text-decoration: underline; }
 .btn--subtle:hover:not(:disabled),
 .btn--ghost:hover:not(:disabled) { background: var(--grey-96); color: var(--ink); border-color: transparent; }
 
+.btn--secondary { border-color: var(--line-strong, rgba(20,17,13,.24)); background: var(--surface); color: var(--ink); }
+.btn--secondary:hover:not(:disabled) { background: var(--grey-98); }
+.btn--secondary.filter-reset { border-color: #0f6cbd; color: #0f6cbd; }
+.btn--secondary.filter-reset:hover:not(:disabled) { background: #eaf3fc; border-color: #0f6cbd; }
 .btn--danger { color: var(--colorStatusDangerForeground1); border-color: var(--colorStatusDangerBorder1); }
 .btn--danger:hover:not(:disabled) {
   background: var(--colorStatusDangerBackground1);

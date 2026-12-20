@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
    KEEPER — визуал Fluent 2 (microsoft/fluentui v9) в синих оттенках.
 
    Что взято из Fluent 2 без изменений:
@@ -408,6 +408,19 @@ a:hover { text-decoration: underline; }
 }
 .btn--primary:hover:not(:disabled) { background: var(--colorBrandBackgroundHover); border-color: transparent; }
 .btn--primary:active:not(:disabled) { background: var(--colorBrandBackgroundPressed); }
+
+/* вторичная кнопка: видимая рамка, без заливки */
+.btn--secondary {
+  border-color: var(--colorNeutralStroke1);
+  background: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
+}
+.btn--secondary:hover:not(:disabled) {
+  background: var(--colorNeutralBackground1Hover, #f5f5f5);
+  border-color: var(--colorNeutralStroke1Hover);
+}
+.btn--secondary.filter-reset { border-color: #0f6cbd; color: #0f6cbd; }
+.btn--secondary.filter-reset:hover:not(:disabled) { background: #eaf3fc; border-color: #0f6cbd; }
 
 .btn--danger { color: var(--colorStatusDangerForeground1); }
 .btn--danger:hover:not(:disabled) {
@@ -1096,3 +1109,7 @@ table.data tbody tr:focus-visible { outline: var(--focus); outline-offset: -2px;
   color: var(--colorStatusSuccessForeground1, #107c10);
 }
 .login-log__result--fail { color: var(--colorStatusDangerForeground1, #c4312b); }
+
+/* подсказки по установке PWA */
+.install-steps { margin: 8px 0 12px; padding-left: 20px; display: grid; gap: 8px; font-size: var(--fontSizeBase300); line-height: 1.45; }
+.install-steps li { padding-left: 2px; }
