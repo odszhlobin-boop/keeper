@@ -1,4 +1,4 @@
-/* ============================================================================
+﻿/* ============================================================================
    KEEPER — визуал Fluent 2 (microsoft/fluentui v9) в синих оттенках.
 
    Что взято из Fluent 2 без изменений:
@@ -239,14 +239,29 @@ a:hover { text-decoration: underline; }
 }
 
 .nav-badge {
+  position: relative;
   display: inline-flex; align-items: center; justify-content: center;
-  min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px;
+  min-width: 18px; height: 18px; padding: 1px 5px 0; margin-left: 6px;
   border-radius: var(--borderRadiusCircular);
   background: var(--colorStatusDangerBackground1);
   border: var(--strokeWidthThin) solid var(--colorStatusDangerBorder1);
   color: var(--colorStatusDangerForeground1);
   font-size: 11px; font-weight: var(--fontWeightSemibold); line-height: 1;
+  text-align: center;
   font-variant-numeric: tabular-nums;
+  isolation: isolate;
+}
+/* размытый ореол по контуру: готовая CSS-техника (псевдоэлемент + blur),
+   без внешних ассетов — работает и офлайн */
+.nav-badge::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(closest-side, rgba(177, 14, 28, .7), rgba(177, 14, 28, 0));
+  filter: blur(3px);
+  pointer-events: none;
 }
 
 .header-nav { display: flex; gap: 2px; margin-left: 8px; }

@@ -1,4 +1,4 @@
-﻿/* ============================================================================
+/* ============================================================================
    KEEPER — гибридная тема (docs/KEEPER-UI.md, раздел «Гибрид»).
 
    Слой оформления поверх базовой вёрстки styles.css. Имена переменных Fluent 2
@@ -197,7 +197,7 @@ a:hover { text-decoration: underline; }
 .nav-badge {
   min-width: 18px;
   height: 18px;
-  padding: 0 6px;
+  padding: 1px 6px 0;
   border-radius: 9999px;
   /* уведомление о сроках — красное: требует внимания, а не информирует */
   background: var(--colorStatusDangerForeground1);
@@ -205,7 +205,7 @@ a:hover { text-decoration: underline; }
   color: #fff;
   font-size: 11px;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 1;
   text-align: center;
 }
 
